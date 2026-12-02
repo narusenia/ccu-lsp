@@ -9,6 +9,7 @@ fn void did_open(Object* params)
 	String? text = td.get_string("text");
 	if (catch uri, text) return lsp::log(WARN, "didOpen without uri or text");
 	index::open_document(uri, td.get_long("version") ?? 0, text);
+	publish_syntax_errors(uri, index::get_document(uri)!!);
 }
 
 fn void did_change(Object* params)
@@ -21,6 +22,16 @@ fn void did_change(Object* params)
 	if (catch doc) return lsp::log(WARN, "didChange for unopened %s", uri);
 	if (!changes || !changes.is_array()) return lsp::log(WARN, "didChange without contentChanges");
 	doc.version = td.get_long("version") ?? doc.version;
+	apply_changes(doc, changes);
+	doc.reparse();
+	publish_syntax_errors(uri, doc);
+}
+
+<*
+ Applies the changes in order; stops at the first malformed one.
+*>
+fn void apply_changes(index::Document* doc, Object* changes) @private
+{
 	for (sz i = 0; i < changes.get_len(); i++)
 	{
 		Object* change = changes.get_at(i);
@@ -46,6 +57,7 @@ fn void did_close(Object* params)
 	String? uri = td ? td.get_string("uri") : NOT_FOUND~;
 	if (catch uri) return lsp::log(WARN, "didClose without textDocument.uri");
 	index::close_document(uri);
+	publish_syntax_errors(uri, null);
 }
 
 fn sz? range_offset(String text, Object* range, String key) @private

@@ -1,5 +1,5 @@
 module csq::features::sync_test @test;
-import std::encoding::json, csq::lsp, csq::index, csq::features;
+import std::io, std::encoding::json, csq::lsp, csq::index, csq::features;
 
 fn void open_change_close()
 {
@@ -26,4 +26,30 @@ fn void open_change_close()
 		features::did_close(json::tparse(`{"textDocument":{"uri":"u"}}`)!!);
 	};
 	test::@error(index::get_document("u"), NOT_FOUND);
+}
+
+fn void publishes_syntax_errors()
+{
+	index::init_documents();
+	defer index::free_documents();
+	lsp::position_utf16 = true;
+	ByteWriter w;
+	w.tinit();
+	lsp::client = &w;
+	defer lsp::client = null;
+	@pool()
+	{
+		features::did_open(json::tparse(`{"textDocument":{"uri":"u","version":1,"text":"fn void f() {}\nint 5;"}}`)!!);
+		test::@check(w.str_view().contains(`"method":"textDocument/publishDiagnostics"`));
+		test::@check(w.str_view().contains(`"range":{"start":{"line":1,"character":4},"end":{"line":1,"character":5}}`));
+		test::@check(w.str_view().contains(`"version":1`));
+		sz mark = w.str_view().len;
+		features::did_change(json::tparse(`{"textDocument":{"uri":"u","version":2},"contentChanges":[
+			{"range":{"start":{"line":1,"character":4},"end":{"line":1,"character":5}},"text":"x"}]}`)!!);
+		test::@check(w.str_view()[mark..].contains(`"diagnostics":[]`));
+		test::@check(w.str_view()[mark..].contains(`"version":2`));
+		mark = w.str_view().len;
+		features::did_close(json::tparse(`{"textDocument":{"uri":"u"}}`)!!);
+		test::@check(w.str_view()[mark..].contains(`"diagnostics":[]`));
+	};
 }

@@ -48,6 +48,15 @@ local function hover_text(c, pos)
   return r and r.contents and r.contents.value or ""
 end
 
+-- The label of the first signature and the active parameter's label, or "none".
+local function signature(c, pos)
+  local r = request(c, "textDocument/signatureHelp", pos)
+  if not (r and r.signatures and r.signatures[1]) then return "none", "none" end
+  local sig = r.signatures[1]
+  local param = r.activeParameter and sig.parameters[r.activeParameter + 1]
+  return sig.label, param and param.label or "none"
+end
+
 local function labels(c, pos)
   local r = request(c, "textDocument/completion", pos) or {}
   local set = {}
@@ -104,6 +113,8 @@ if c then
   check("sample: definition into the standard library", definition_file(c, pos_of("printfn", 1)):match("/lib/std/io/") ~= nil)
   local h = hover_text(c, pos_of("area", 1))
   check("sample: hover shows signature and doc", h:find("fn double Circle.area", 1, true) ~= nil and h:find("The area of the circle.", 1, true) ~= nil)
+  local label, param = signature(c, pos_of(", a", 2))
+  check("sample: signature help in a standard library call", label:find("printfn", 1, true) ~= nil and param == "args...", label .. " / " .. param)
 
   p = type_line(7, "\tshapes::")
   check("sample: completion after path::", labels(c, p)["Circle"] == true)
@@ -137,6 +148,10 @@ if c then
   check("stdlib: hover", hover_text(c, pos):find("List.push", 1, true) ~= nil)
   local p = type_line(pos.line + 1, "\tself.")
   check("stdlib: completion of self members", labels(c, p)["size"] == true)
+  remove_line(p.line)
+  p = type_line(pos.line + 1, "\tself.push(")
+  local label, param = signature(c, p)
+  check("stdlib: signature help of a method", label:find("List.push", 1, true) ~= nil and param == "Type element", label .. " / " .. param)
   remove_line(p.line)
   vim.cmd("silent edit!")
 end

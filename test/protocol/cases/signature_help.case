@@ -1,0 +1,9 @@
+# signatureHelp inside a call of a standard library function, and none after the call.
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/sample","initializationOptions":{"stdlibPath":"$STDLIB","diagnostics":{"onSave":false}}}}
+< {"id":1,"result":{"capabilities":{"signatureHelpProvider":{"triggerCharacters":["(",","]}}}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3","languageId":"c3","version":1,"text":"module sample;\nimport std::io, sample::shapes;\n\nfn void main()\n{\n\tCircle c = { .radius = 2 };\n\tdouble a = c.area();\n\tio::printfn(\"area %f\", a);\n}\n"}}}
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/signatureHelp","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"position":{"line":7,"character":24}}}
+< {"id":2,"result":{"signatures":[{"label":"fn sz? printfn(String format, args...) @format(0) @maydiscard","parameters":[{"label":"String format"},{"label":"args..."}]}],"activeSignature":0,"activeParameter":1}}
+> {"jsonrpc":"2.0","id":3,"method":"textDocument/signatureHelp","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"position":{"line":7,"character":26}}}
+< {"id":3,"result":null}

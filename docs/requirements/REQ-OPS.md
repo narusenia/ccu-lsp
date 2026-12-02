@@ -104,7 +104,7 @@ End-to-end checks in Neovim are manual: they are the "done when" conditions of t
 
 ### Acceptance criteria
 
-- [ ] `mise run build` produces the `csq-lsp` binary
+- [x] `mise run build` produces the `csq-lsp` binary
 - [ ] A tag push publishes the three release binaries
 - [ ] The README's Neovim example starts the server
 

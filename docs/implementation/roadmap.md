@@ -6,3 +6,7 @@
 | v0.1 | Parser, index, diagnostics, REQ-FEAT-001, REQ-OPS | Works in Neovim on a sample project and the standard library |
 | v0.2 | Type inference, `.c3l` libraries, REQ-FEAT-002 | Member completion works for every REQ-CORE-006 case |
 | v0.3 | REQ-FEAT-003 | Rename, semantic tokens, inlay hints and folding work in Neovim |
+
+## Notes
+
+- v0.1 indexes the standard library and the workspace synchronously before answering `initialize` (about 0.2-0.3 s for the standard library). The reader and diagnostics threads of ADR-0003 (REQ-CORE-004) come with `c3c` diagnostics (REQ-PROJ-003).

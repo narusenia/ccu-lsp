@@ -14,10 +14,10 @@ A hand-written recursive descent parser for c3c 0.8.x syntax. It must keep produ
 
 ### Acceptance criteria
 
-- [ ] Every file of the bundled standard library parses with zero syntax errors (run as a regression test)
-- [ ] Recovery synchronizes on statement and declaration boundaries (`;`, `}`, `fn`, `struct`, ...) and keeps the declarations after a broken one
+- [x] Every file of the bundled standard library parses with zero syntax errors (run as a regression test)
+- [x] Recovery synchronizes on statement and declaration boundaries (`;`, `}`, `fn`, `struct`, ...) and keeps the declarations after a broken one
 - [ ] Doc contracts (`<* ... *>`) are parsed, including `@param`, `@return`, `@require`, `@ensure`
-- [ ] Compile-time constructs (`$if`, `$for`, `$switch`), macros and generics (`{}`) are parsed; their expansion is not required
+- [x] Compile-time constructs (`$if`, `$for`, `$switch`), macros and generics (`{}`) are parsed; their expansion is not required
 
 ### Dependencies
 
@@ -38,7 +38,7 @@ Use incremental text synchronization. On each change, re-parse the whole file (n
 ### Acceptance criteria
 
 - [x] `textDocumentSync` is `Incremental`
-- [ ] Syntax errors from the own parser are published on `didChange`
+- [x] Syntax errors from the own parser are published on `didChange`
 
 ### Dependencies
 
@@ -101,7 +101,7 @@ Each document owns an arena holding its tokens, AST and symbols; a re-parse buil
 ### Acceptance criteria
 
 - [ ] Memory stays flat over a long editing session (no growth per edit)
-- [ ] Tests run with a tracking allocator and report zero leaks
+- [x] Tests run with a tracking allocator and report zero leaks
 
 ### Dependencies
 

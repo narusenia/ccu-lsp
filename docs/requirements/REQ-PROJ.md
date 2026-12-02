@@ -10,13 +10,13 @@
 
 ### Description
 
-When the workspace root has a `project.json`, index every file matched by its `sources`. Without one, index the opened file and the `.c3` files under its directory.
+When the workspace root has a `project.json`, index every file matched by its `sources` (`dir/**`, `dir/*`, `dir/*.c3`, a directory or a file). Without one, index the `.c3` and `.c3i` files under the workspace root.
 
 Code under target-dependent `$if` branches is indexed for every branch; duplicate definitions are allowed.
 
 ### Acceptance criteria
 
-- [ ] Symbols from all project sources are available after initialization
+- [x] Symbols from all project sources are available after initialization
 - [ ] A single file without `project.json` works
 
 ### Dependencies
@@ -37,8 +37,8 @@ Find the standard library from the `Installed directory` line of `c3c --version`
 
 ### Acceptance criteria
 
-- [ ] `import std::io;` resolves without configuration when `c3c` is on `PATH`
-- [ ] The override path is used when set
+- [x] `import std::io;` resolves without configuration when `c3c` is on `PATH`
+- [x] The override path is used when set
 
 ### Dependencies
 

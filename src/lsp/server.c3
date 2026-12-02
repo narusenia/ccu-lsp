@@ -126,7 +126,7 @@ fn void Server.handle_notification(&self, String method, Object* params)
 
 fn Object* Server.initialize(&self, Object* params)
 {
-	log_client = self.out;
+	client = self.out;
 	Object* opts = params ? params.get("initializationOptions") ?? null : null;
 	self.config = parse_config(mem, opts);
 	log_set_level(self.config.log_level);

@@ -8,7 +8,7 @@ fn int run(String input, ByteWriter* w)
 	w.tinit();
 	lsp::Server s = { .in = &r, .out = w };
 	int code = s.run();
-	lsp::log_client = null;
+	lsp::client = null;
 	return code;
 }
 

@@ -1,0 +1,15 @@
+{
+  "langrev": "1",
+  "version": "0.1.0",
+  "sources": [ "src/**" ],
+  "test-sources": [ "test/**" ],
+  "c-sources": [ "csrc/**" ],
+  "dependency-search-paths": [ "lib" ],
+  "dependencies": [ ],
+  "output": "build",
+  "warnings": [ "no-unused" ],
+  "targets": {
+    "greeter": { "type": "executable" }
+  },
+  "opt": "O0"
+}

@@ -106,7 +106,7 @@ End-to-end checks in Neovim are manual: they are the "done when" conditions of t
 
 - [x] `mise run build` produces the `ccu-lsp` binary
 - [ ] A tag push publishes the three release binaries
-- [ ] The README's Neovim example starts the server
+- [x] The README's Neovim example starts the server
 
 ### Dependencies
 

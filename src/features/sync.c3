@@ -1,0 +1,55 @@
+module csq::features;
+import std::collections::object, csq::lsp, csq::index;
+
+fn void did_open(Object* params)
+{
+	Object* td = params ? params.get("textDocument") ?? null : null;
+	if (!td) return lsp::log(WARN, "didOpen without textDocument");
+	String? uri = td.get_string("uri");
+	String? text = td.get_string("text");
+	if (catch uri, text) return lsp::log(WARN, "didOpen without uri or text");
+	index::open_document(uri, td.get_long("version") ?? 0, text);
+}
+
+fn void did_change(Object* params)
+{
+	Object* td = params ? params.get("textDocument") ?? null : null;
+	Object* changes = params ? params.get("contentChanges") ?? null : null;
+	String? uri = td ? td.get_string("uri") : NOT_FOUND~;
+	if (catch uri) return lsp::log(WARN, "didChange without textDocument.uri");
+	index::Document*? doc = index::get_document(uri);
+	if (catch doc) return lsp::log(WARN, "didChange for unopened %s", uri);
+	if (!changes || !changes.is_array()) return lsp::log(WARN, "didChange without contentChanges");
+	doc.version = td.get_long("version") ?? doc.version;
+	for (sz i = 0; i < changes.get_len(); i++)
+	{
+		Object* change = changes.get_at(i);
+		String? text = change.get_string("text");
+		if (catch text) return lsp::log(WARN, "didChange entry without text");
+		Object* range = change.get("range") ?? null;
+		if (!range)
+		{
+			doc.edit(0, doc.text.len, text);
+			continue;
+		}
+		sz? start = range_offset(doc.text, range, "start");
+		sz? end = range_offset(doc.text, range, "end");
+		if (catch start, end) return lsp::log(WARN, "didChange entry with a malformed range");
+		if (start > end) return lsp::log(WARN, "didChange range ends before it starts");
+		doc.edit(start, end, text);
+	}
+}
+
+fn void did_close(Object* params)
+{
+	Object* td = params ? params.get("textDocument") ?? null : null;
+	String? uri = td ? td.get_string("uri") : NOT_FOUND~;
+	if (catch uri) return lsp::log(WARN, "didClose without textDocument.uri");
+	index::close_document(uri);
+}
+
+fn sz? range_offset(String text, Object* range, String key) @private
+{
+	Object* pos = range.get(key)!;
+	return lsp::position_to_offset(text, pos.get_long("line")!, pos.get_long("character")!);
+}

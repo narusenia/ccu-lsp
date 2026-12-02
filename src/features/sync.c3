@@ -10,6 +10,15 @@ fn void did_open(Object* params)
 	if (catch uri, text) return lsp::log(WARN, "didOpen without uri or text");
 	index::open_document(uri, td.get_long("version") ?? 0, text);
 	publish_syntax_errors(uri, index::get_document(uri)!!);
+	request_c3c(uri);
+}
+
+fn void did_save(Object* params)
+{
+	Object* td = params ? params.get("textDocument") ?? null : null;
+	String? uri = td ? td.get_string("uri") : NOT_FOUND~;
+	if (catch uri) return lsp::log(WARN, "didSave without textDocument.uri");
+	request_c3c(uri);
 }
 
 fn void did_change(Object* params)

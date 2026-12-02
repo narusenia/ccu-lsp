@@ -6,11 +6,12 @@ fn int main(String[] args)
 	lsp::log_init_from_env();
 	index::init_documents();
 	defer index::free_documents();
-	lsp::Server server = { .in = io::stdin(), .out = io::stdout(), .on_initialize = &index_workspace };
+	lsp::Server server = { .in = io::stdin(), .out = io::stdout(), .on_initialize = &index_workspace, .on_exit = &features::stop_c3c };
 	server.notifications.init(mem);
 	server.notifications.set("textDocument/didOpen", &features::did_open);
 	server.notifications.set("textDocument/didChange", &features::did_change);
 	server.notifications.set("textDocument/didClose", &features::did_close);
+	server.notifications.set("textDocument/didSave", &features::did_save);
 	server.requests.init(mem);
 	server.requests.set("textDocument/documentSymbol", &features::document_symbol);
 	server.requests.set("textDocument/definition", &features::definition);
@@ -25,6 +26,8 @@ fn int main(String[] args)
 *>
 fn void index_workspace(Object* params, lsp::Config* config)
 {
+	String root = workspace_root(params);
+	features::configure_c3c(root, config.c3c_path, config.diagnostics_on_save);
 	Clock clock = clock::now();
 	String stdlib = project::find_stdlib(tmem, config.c3c_path, config.stdlib_path);
 	if (stdlib.len)
@@ -35,7 +38,6 @@ fn void index_workspace(Object* params, lsp::Config* config)
 		index_files(files.array_view());
 		lsp::log(INFO, "indexed %d standard library files from %s in %d ms", files.len(), stdlib, clock.mark().to_ms());
 	}
-	String root = workspace_root(params);
 	if (!root.len) return;
 	List{String} files = project::find_sources(tmem, root);
 	index_files(files.array_view());

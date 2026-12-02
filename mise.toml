@@ -26,8 +26,21 @@ description = "Build the ccu-lsp binary into build/"
 run = "c3c build ccu-lsp"
 
 [tasks.test]
-description = "Run unit tests; CCU_STDLIB points the stdlib parse test at the pinned c3c's standard library"
-run = 'CCU_STDLIB="$(dirname "$(command -v c3c)")/lib/std" c3c test'
+description = "Run all test layers: unit and regression (c3c test; CCU_STDLIB points the stdlib parse test at the pinned c3c's standard library), then protocol"
+run = '''
+set -eu
+CCU_STDLIB="$(dirname "$(command -v c3c)")/lib/std" c3c test
+mise run test:protocol
+'''
+
+[tasks."test:protocol"]
+description = "Build ccu-lsp and the protocol test runner, then replay test/protocol/cases/*.case against the server"
+run = '''
+set -eu
+c3c build ccu-lsp
+c3c build ccu-protocol-test
+CCU_STDLIB="$(dirname "$(command -v c3c)")/lib/std" build/ccu-protocol-test build/ccu-lsp test/protocol/cases/*.case
+'''
 
 [tasks.install]
 description = "Build ccu-lsp and copy it to $CCU_LSP_INSTALL_DIR (default ~/.local/bin)"

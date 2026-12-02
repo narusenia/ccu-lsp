@@ -1,0 +1,7 @@
+# A missing c3c is reported as a window/logMessage warning; the server keeps working (REQ-OPS-002).
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/sample","initializationOptions":{"c3cPath":"$ROOT/build/no-such-c3c"}}}
+< {"method":"window/logMessage","params":{"type":2,"message":"cannot run '$ROOT/build/no-such-c3c --version' (process::FAILED_TO_START_PROCESS): continuing without the standard library"}}
+< {"id":1,"result":{}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3","languageId":"c3","version":1,"text":"module sample;\n"}}}
+< {"method":"window/logMessage","params":{"type":2,"message":"cannot run '$ROOT/build/no-such-c3c' (process::FAILED_TO_START_PROCESS): compiler diagnostics are off"}}

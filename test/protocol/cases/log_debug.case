@@ -1,0 +1,12 @@
+# CCU_LSP_LOG=debug applies before initialize: a request before it is logged with its method
+# and time (REQ-OPS-002). The runner fails the case if anything but LSP messages reaches stdout.
+env CCU_LSP_LOG=debug
+> {"jsonrpc":"2.0","id":1,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///x.c3"},"position":{"line":0,"character":0}}}
+< {"id":1,"error":{"code":-32002}}
+> {"jsonrpc":"2.0","id":2,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/sample","initializationOptions":{"stdlibPath":"$STDLIB","logLevel":"error","diagnostics":{"onSave":false}}}}
+< {"id":2,"result":{}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/broken.c3","languageId":"c3","version":1,"text":"module sample;\n\nfn void f()\n{\n\tint 5;\n}\n"}}}
+< {"method":"textDocument/publishDiagnostics","params":{"uri":"file://$FIXTURES/sample/src/broken.c3"}}
+stderr [debug] textDocument/hover took
+stderr [debug] textDocument/didOpen took

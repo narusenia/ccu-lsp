@@ -51,13 +51,11 @@ Decisions and their reasons are recorded in `docs/adr/`.
 | REQ-AI-001 | C3 agent skill | Must | Draft |
 | REQ-AI-002 | C3 agent rules | Must | Draft |
 | REQ-AI-003 | Skill evals | Must | Draft |
+| REQ-OPS-001 | Server configuration | Must | Draft |
+| REQ-OPS-002 | Logging | Must | Draft |
+| REQ-OPS-003 | Test strategy | Must | Draft |
+| REQ-OPS-004 | Build and distribution | Must | Draft |
 
 ## Open questions
 
-Not yet decided; to be settled before implementation starts.
-
-- Server configuration (`initializationOptions` keys and defaults)
-- Test strategy (unit tests, LSP protocol tests, Neovim end-to-end)
-- Build and distribution (release binaries, Neovim / editor setup)
-- Source layout of the server
-- Logging (`window/logMessage`, log file, verbosity)
+None. The last ones (configuration, tests, build and distribution, source layout, logging) are settled in `REQ-OPS` and ADR-0006.

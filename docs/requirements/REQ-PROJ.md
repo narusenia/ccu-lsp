@@ -33,7 +33,7 @@ Code under target-dependent `$if` branches is indexed for every branch; duplicat
 
 ### Description
 
-Find the standard library from the `Installed directory` line of `c3c --version` (`<dir>/lib/std`). An `initializationOptions` key overrides it.
+Find the standard library from the `Installed directory` line of `c3c --version` (`<dir>/lib/std`). The `stdlibPath` key overrides it (REQ-OPS-001).
 
 ### Acceptance criteria
 

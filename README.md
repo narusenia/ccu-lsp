@@ -82,6 +82,7 @@ Tools and tasks are managed with [mise](https://mise.jdx.dev): `mise install`, t
 | `mise run build` | Builds `build/ccu-lsp` |
 | `mise run test` | Runs the unit tests (leak-checked), including parsing every standard library file |
 | `mise run install` | Builds and copies the binary to `~/.local/bin` |
+| `mise run check:nvim` | Checks every v0.1 feature in headless Neovim on `test/fixtures/sample` and the standard library |
 | `mise run skill:check` | Compiles every example of the C3 agent skill |
 
 Agents working on this repository start at [`AGENTS.md`](AGENTS.md).

@@ -1,0 +1,7 @@
+# A request before initialize gets ServerNotInitialized; an unknown method gets MethodNotFound.
+> {"jsonrpc":"2.0","id":1,"method":"textDocument/hover","params":{"textDocument":{"uri":"file:///x.c3"},"position":{"line":0,"character":0}}}
+< {"id":1,"error":{"code":-32002}}
+> {"jsonrpc":"2.0","id":2,"method":"initialize","params":{"capabilities":{},"initializationOptions":{"stdlibPath":"$STDLIB","diagnostics":{"onSave":false}}}}
+< {"id":2,"result":{}}
+> {"jsonrpc":"2.0","id":3,"method":"workspace/unknownThing","params":{}}
+< {"id":3,"error":{"code":-32601}}

@@ -1,0 +1,11 @@
+# definition resolves into test/fixtures/sample (a type, a method) and into the standard library.
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/sample","initializationOptions":{"stdlibPath":"$STDLIB","diagnostics":{"onSave":false}}}}
+< {"id":1,"result":{}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3","languageId":"c3","version":1,"text":"module sample;\nimport std::io, sample::shapes;\n\nfn void main()\n{\n\tCircle c = { .radius = 2 };\n\tdouble a = c.area();\n\tio::printfn(\"area %f\", a);\n}\n"}}}
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"position":{"line":5,"character":2}}}
+< {"id":2,"result":[{"uri":"file://$FIXTURES/sample/src/shapes.c3"}]}
+> {"jsonrpc":"2.0","id":3,"method":"textDocument/definition","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"position":{"line":6,"character":15}}}
+< {"id":3,"result":[{"uri":"file://$FIXTURES/sample/src/shapes.c3"}]}
+> {"jsonrpc":"2.0","id":4,"method":"textDocument/definition","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"position":{"line":7,"character":6}}}
+< {"id":4,"result":[{"uri":"file://$STDLIB/io/io.c3"}]}

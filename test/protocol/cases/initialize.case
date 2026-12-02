@@ -1,0 +1,4 @@
+# initialize announces the v0.1 capabilities; without a utf-8 offer positions are utf-16.
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"initializationOptions":{"stdlibPath":"$STDLIB","diagnostics":{"onSave":false}}}}
+< {"id":1,"result":{"capabilities":{"positionEncoding":"utf-16","textDocumentSync":{"openClose":true,"change":2,"save":{}},"documentSymbolProvider":true,"definitionProvider":true,"hoverProvider":true,"completionProvider":{"triggerCharacters":[".",":"]}},"serverInfo":{"name":"ccu-lsp"}}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}

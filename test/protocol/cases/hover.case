@@ -1,0 +1,7 @@
+# hover shows the signature and the doc comment.
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/sample","initializationOptions":{"stdlibPath":"$STDLIB","diagnostics":{"onSave":false}}}}
+< {"id":1,"result":{}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3","languageId":"c3","version":1,"text":"module sample;\nimport std::io, sample::shapes;\n\nfn void main()\n{\n\tCircle c = { .radius = 2 };\n\tdouble a = c.area();\n\tio::printfn(\"area %f\", a);\n}\n"}}}
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/hover","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"position":{"line":6,"character":15}}}
+< {"id":2,"result":{"contents":{"kind":"markdown","value":"```c3\nfn double Circle.area(&self)\n```\n\nThe area of the circle.\n\n@return \"radius squared times pi\""}}}

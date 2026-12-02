@@ -1,0 +1,11 @@
+# completion after a module path and after a member access, typed with incremental changes.
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/sample","initializationOptions":{"stdlibPath":"$STDLIB","diagnostics":{"onSave":false}}}}
+< {"id":1,"result":{}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3","languageId":"c3","version":1,"text":"module sample;\nimport std::io, sample::shapes;\n\nfn void main()\n{\n\tCircle c = { .radius = 2 };\n\tdouble a = c.area();\n\tio::printfn(\"area %f\", a);\n}\n"}}}
+> {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3","version":2},"contentChanges":[{"range":{"start":{"line":8,"character":0},"end":{"line":8,"character":0}},"text":"\tshapes::\n"}]}}
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/completion","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"position":{"line":8,"character":9}}}
+< {"id":2,"result":{"items":[{"label":"Circle"}]}}
+> {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3","version":3},"contentChanges":[{"range":{"start":{"line":8,"character":1},"end":{"line":8,"character":9}},"text":"c."}]}}
+> {"jsonrpc":"2.0","id":3,"method":"textDocument/completion","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"position":{"line":8,"character":3}}}
+< {"id":3,"result":{"items":[{"label":"radius"},{"label":"area"}]}}

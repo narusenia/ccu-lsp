@@ -1,12 +1,17 @@
 module csq::lsp::server_test;
-import std::io, csq::lsp;
+import std::io, std::collections::object, csq::lsp;
 
-fn int run(String input, ByteWriter* w)
+fn int run(String input, ByteWriter* w, lsp::RequestFn symbols = null)
 {
 	ByteReader r;
 	r.init(input);
 	w.tinit();
 	lsp::Server s = { .in = &r, .out = w };
+	if (symbols)
+	{
+		s.requests.init(mem);
+		s.requests.set("textDocument/documentSymbol", symbols);
+	}
 	int code = s.run();
 	lsp::client = null;
 	return code;
@@ -44,4 +49,18 @@ fn void negotiates_utf8_and_incremental_sync() @test
 	};
 	test::@check(!lsp::position_utf16);
 	lsp::position_utf16 = true;
+}
+
+fn Object* no_symbols(Object* params) => object::new_array(tmem);
+
+fn void dispatches_registered_requests() @test
+{
+	ByteWriter w;
+	@pool()
+	{
+		run("Content-Length: 46\r\n\r\n{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}"
+			"Content-Length: 63\r\n\r\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"textDocument/documentSymbol\"}", &w, &no_symbols);
+		test::@check(w.str_view().contains(`"documentSymbolProvider":true`));
+		test::@check(w.str_view().contains(`{"jsonrpc":"2.0","id":2,"result":[]}`));
+	};
 }

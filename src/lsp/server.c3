@@ -11,6 +11,11 @@ const int SERVER_NOT_INITIALIZED = -32002;
 *>
 alias NotifyFn = fn void(Object* params);
 
+<*
+ Handles a request. Runs inside @pool; params may be null. A null result is sent as `null`.
+*>
+alias RequestFn = fn Object*(Object* params);
+
 struct Server
 {
 	InStream in;
@@ -19,6 +24,19 @@ struct Server
 	bool initialized;
 	bool shutdown;
 	HashMap{String, NotifyFn} notifications;   // registered by main; lsp depends on no other module
+	HashMap{String, RequestFn} requests;       // registered by main; each adds its capability (see `capability_of`)
+}
+
+<*
+ The server capability that announces a request method, or "" if none is needed.
+*>
+fn String capability_of(String method) @private
+{
+	switch (method)
+	{
+		case "textDocument/documentSymbol": return "documentSymbolProvider";
+		default: return "";
+	}
 }
 
 <*
@@ -30,6 +48,7 @@ fn int Server.run(&self)
 {
 	defer if (self.initialized) self.config.free(mem);
 	defer self.notifications.free();
+	defer self.requests.free();
 	while (true)
 	{
 		String? body = read_message(mem, self.in);
@@ -107,6 +126,11 @@ fn bool Server.handle(&self, String body)
 			self.shutdown = true;
 			self.reply(id, null);
 		default:
+			if (try handler = self.requests.get(method))
+			{
+				self.reply(id, handler(params));
+				return false;
+			}
 			self.reply_error(id, METHOD_NOT_FOUND, string::tformat("Unhandled method %s", method));
 	}
 	return false;
@@ -139,6 +163,11 @@ fn Object* Server.initialize(&self, Object* params)
 	Object* sync = caps.set("textDocumentSync", object::new_obj(tmem));
 	sync.set("openClose", true);
 	sync.set("change", 2);   // TextDocumentSyncKind.Incremental (REQ-CORE-002)
+	self.requests.@each(; String method, RequestFn handler)
+	{
+		String cap = capability_of(method);
+		if (cap.len) caps.set(cap, true);
+	};
 	Object* info = result.set("serverInfo", object::new_obj(tmem));
 	info.set("name", "csq-lsp");
 	info.set("version", "0.1.0");

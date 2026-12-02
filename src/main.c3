@@ -1,17 +1,65 @@
 module csq;
-import std::io, csq::lsp, csq::index, csq::features;
+import std::io, std::time, std::collections::list, std::collections::object, csq::lsp, csq::index, csq::features, csq::project;
 
 fn int main(String[] args)
 {
 	lsp::log_init_from_env();
 	index::init_documents();
 	defer index::free_documents();
-	lsp::Server server = { .in = io::stdin(), .out = io::stdout() };
+	lsp::Server server = { .in = io::stdin(), .out = io::stdout(), .on_initialize = &index_workspace };
 	server.notifications.init(mem);
 	server.notifications.set("textDocument/didOpen", &features::did_open);
 	server.notifications.set("textDocument/didChange", &features::did_change);
 	server.notifications.set("textDocument/didClose", &features::did_close);
 	server.requests.init(mem);
 	server.requests.set("textDocument/documentSymbol", &features::document_symbol);
+	server.requests.set("textDocument/definition", &features::definition);
+	server.requests.set("textDocument/hover", &features::hover);
 	return server.run();
+}
+
+<*
+ Indexes the standard library and the workspace sources (REQ-PROJ-001, REQ-PROJ-002).
+ shortcut: synchronous, before the initialize reply; moves to the index thread with ADR-0003.
+*>
+fn void index_workspace(Object* params, lsp::Config* config)
+{
+	Clock clock = clock::now();
+	String stdlib = project::find_stdlib(tmem, config.c3c_path, config.stdlib_path);
+	if (stdlib.len)
+	{
+		List{String} files;
+		files.tinit();
+		project::add_dir(tmem, stdlib, true, &files);
+		index_files(files.array_view());
+		lsp::log(INFO, "indexed %d standard library files from %s in %d ms", files.len(), stdlib, clock.mark().to_ms());
+	}
+	String root = workspace_root(params);
+	if (!root.len) return;
+	List{String} files = project::find_sources(tmem, root);
+	index_files(files.array_view());
+	lsp::log(INFO, "indexed %d workspace files under %s in %d ms", files.len(), root, clock.mark().to_ms());
+}
+
+fn void index_files(String[] files)
+{
+	foreach (f : files)
+	{
+		if (catch err = index::index_file(f)) lsp::log(WARN, "cannot read %s: %s", f, err);
+	}
+}
+
+<*
+ The workspace root path: the first workspace folder, else `rootUri`, else `rootPath`; "" if none.
+*>
+fn String workspace_root(Object* params)
+{
+	if (!params) return "";
+	Object* folders = params.get("workspaceFolders") ?? null;
+	if (folders && folders.is_array() && folders.get_len())
+	{
+		if (try uri = folders.get_at(0).get_string("uri")) return index::uri_to_path(tmem, uri);
+	}
+	if (try uri = params.get_string("rootUri")) return index::uri_to_path(tmem, uri);
+	return params.get_string("rootPath") ?? "";
 }

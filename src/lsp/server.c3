@@ -16,6 +16,12 @@ alias NotifyFn = fn void(Object* params);
 *>
 alias RequestFn = fn Object*(Object* params);
 
+<*
+ Runs once the configuration of `initialize` is parsed, before the reply: workspace indexing.
+ Runs inside @pool; params may be null.
+*>
+alias InitFn = fn void(Object* params, Config* config);
+
 struct Server
 {
 	InStream in;
@@ -25,6 +31,7 @@ struct Server
 	bool shutdown;
 	HashMap{String, NotifyFn} notifications;   // registered by main; lsp depends on no other module
 	HashMap{String, RequestFn} requests;       // registered by main; each adds its capability (see `capability_of`)
+	InitFn on_initialize;                      // set by main, may be null
 }
 
 <*
@@ -35,6 +42,8 @@ fn String capability_of(String method) @private
 	switch (method)
 	{
 		case "textDocument/documentSymbol": return "documentSymbolProvider";
+		case "textDocument/definition": return "definitionProvider";
+		case "textDocument/hover": return "hoverProvider";
 		default: return "";
 	}
 }
@@ -155,6 +164,7 @@ fn Object* Server.initialize(&self, Object* params)
 	self.config = parse_config(mem, opts);
 	log_set_level(self.config.log_level);
 	self.initialized = true;
+	if (self.on_initialize) self.on_initialize(params, &self.config);
 
 	position_utf16 = !client_offers_utf8(params);
 	Object* result = object::new_obj(tmem);

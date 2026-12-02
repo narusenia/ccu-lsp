@@ -144,6 +144,12 @@ defer ch.destroy();
 - Channels: `fn BufferedChannel*? create_buffered(Allocator allocator, sz size = 1)`, `create_unbuffered(alloc)`, `push(val)`, `pop()` (optional; fails after `close()` once drained), `try_push`, `try_pop`, `close()`, `destroy()`.
 - Sleep: `thread::sleep_ms(long ms)`, `thread::sleep(Duration)`. `ThreadPool`/`FixedThreadPool` are deprecated.
 
+## std::sort
+
+- `import std::sort;` then `quicksort(slice);` (a `@builtin` macro: no `sort::` prefix needed). Signature: `macro void quicksort(list, cmp = ..., context = ...)`.
+- Custom order: pass a comparator returning `int`: `quicksort(words, fn int(String a, String b) => a.compare_to(b));`
+- Example: `examples/stdlib/sorting.c3`
+
 ## std::time, std::math
 
 ```c3

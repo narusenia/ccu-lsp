@@ -6,11 +6,19 @@ struct Document
 	String text;        // heap
 	long version;
 	syntax::Ast* ast;   // of `text`; owns its arena (ADR-0004)
+	Source* source;     // its entry in the symbol index
 }
 
 HashMap{String, Document} documents;   // zero value would allocate from tmem: init_documents first
 
-fn void init_documents() => documents.init(mem);
+<*
+ Initializes the open documents and the symbol index.
+*>
+fn void init_documents()
+{
+	documents.init(mem);
+	init_index();
+}
 
 <*
  Opens a document, replacing it if already open. Copies `text`.
@@ -18,7 +26,8 @@ fn void init_documents() => documents.init(mem);
 fn void open_document(String uri, long version, String text)
 {
 	close_document(uri);
-	documents.set(uri, { .text = text.copy(mem), .version = version, .ast = syntax::parse(text) });
+	syntax::Ast* ast = syntax::parse(text);
+	documents.set(uri, { .text = text.copy(mem), .version = version, .ast = ast, .source = index_open(uri, ast) });
 }
 
 <*
@@ -26,12 +35,15 @@ fn void open_document(String uri, long version, String text)
 *>
 fn void Document.reparse(&doc)
 {
-	doc.ast.free();
+	syntax::Ast* old = doc.ast;
 	doc.ast = syntax::parse(doc.text);
+	reindex_open(doc.source, old, doc.ast);
+	old.free();
 }
 
-fn void Document.free(&doc) @private
+fn void Document.free(&doc)
 {
+	unindex_open(doc.source);
 	doc.text.free(mem);
 	doc.ast.free();
 }
@@ -71,4 +83,5 @@ fn void free_documents()
 	};
 	documents.free();
 	documents = {};
+	free_index();
 }

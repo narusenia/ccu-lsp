@@ -28,3 +28,14 @@ run = "c3c build csq-lsp"
 [tasks.test]
 description = "Run unit tests; CSQ_STDLIB points the stdlib parse test at the pinned c3c's standard library"
 run = 'CSQ_STDLIB="$(dirname "$(command -v c3c)")/lib/std" c3c test'
+
+[tasks.install]
+description = "Build csq-lsp and copy it to $CSQ_LSP_INSTALL_DIR (default ~/.local/bin)"
+depends = ["build"]
+run = '''
+set -eu
+dir="${CSQ_LSP_INSTALL_DIR:-$HOME/.local/bin}"
+mkdir -p "$dir"
+install -m 755 build/csq-lsp "$dir/csq-lsp"
+echo "installed $dir/csq-lsp"
+'''

@@ -262,34 +262,45 @@ fn void find_global(Context* c, String name, String path, List{Resolved}* out) @
 }
 
 <*
- `recv.name`: methods named `name` of the receiver type and members or enum values of it.
- The receiver is a type name, or a local, parameter, `self` or global whose declared type is written.
+ The declarations of the type of receiver `recv` (written with qualifier `recv_path`) and the
+ type's name, or "" when it cannot be told without type inference. The receiver is a type
+ name, or a local, parameter, `self` or global whose declared type is written.
 *>
-fn void find_member(Context* c, Target* t, List{Resolved}* out) @private
+fn String receiver_type(Context* c, String recv, String recv_path, List{Resolved}* types) @private
 {
-	if (!t.recv.len) return;
-	String type_name = t.recv;
-	String type_path = t.recv_path;
-	if (t.recv[0] >= 'a' && t.recv[0] <= 'z')
+	if (!recv.len) return "";
+	String type_name = recv;
+	String type_path = recv_path;
+	if (recv[0] >= 'a' && recv[0] <= 'z')
 	{
-		syntax::Decl* v = t.recv_path.len ? null : find_local(c, t.recv);
+		syntax::Decl* v = recv_path.len ? null : find_local(c, recv);
 		if (!v)
 		{
 			List{Resolved} globals;
 			globals.tinit();
-			find_global(c, t.recv, t.recv_path, &globals);
+			find_global(c, recv, recv_path, &globals);
 			if (globals.len()) v = globals[0].decl;
 		}
-		if (!v) return;
+		if (!v) return "";
 		syntax::TypeRef type = v.type;
 		if (!type.name.len && v.name == "self" && c.func) type = c.func.parent;
-		if (!type.name.len) return;
+		if (!type.name.len) return "";
 		type_name = type.name;
 		type_path = type.path;
 	}
+	find_global(c, type_name, type_path, types);
+	return type_name;
+}
+
+<*
+ `recv.name`: methods named `name` of the receiver type and members or enum values of it.
+*>
+fn void find_member(Context* c, Target* t, List{Resolved}* out) @private
+{
 	List{Resolved} types;
 	types.tinit();
-	find_global(c, type_name, type_path, &types);
+	String type_name = receiver_type(c, t.recv, t.recv_path, &types);
+	if (!type_name.len) return;
 	foreach (r : types)
 	{
 		foreach (child : r.decl.children)

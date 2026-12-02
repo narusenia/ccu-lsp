@@ -57,3 +57,8 @@ echo "installed $dir/ccu-lsp"
 description = "Check every v0.1 feature in headless Neovim on test/fixtures/sample and the standard library"
 depends = ["build"]
 run = 'CCU_BIN="$PWD/build/ccu-lsp" CCU_ROOT="$PWD" CCU_STDLIB="$(dirname "$(command -v c3c)")/lib/std" nvim --clean --headless -c "luafile test/nvim/check.lua"'
+
+[tasks."check:memory"]
+description = "Build ccu-lsp and drive a long editing session (2000 edits); fails if memory grows per edit (REQ-CORE-005)"
+depends = ["build"]
+run = 'python3 test/memory/edit_session.py build/ccu-lsp "$(dirname "$(command -v c3c)")/lib/std" 2000'

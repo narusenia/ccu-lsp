@@ -1,4 +1,4 @@
-# csq-lsp
+# ccu-lsp
 
 A Language Server Protocol server for [C3](https://c3-lang.org), written in C3.
 

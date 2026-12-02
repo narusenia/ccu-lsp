@@ -1,5 +1,5 @@
-module csq::index::resolve_test;
-import std::io, std::os::env, std::collections::list, std::time, csq::index, csq::project;
+module ccu::index::resolve_test;
+import std::io, std::os::env, std::collections::list, std::time, ccu::index, ccu::project;
 
 const String UTIL = `module app::util;
 <*
@@ -111,7 +111,7 @@ fn void open_documents_override_disk_files() @test
 	defer index::free_documents();
 	@pool()
 	{
-		Path dir = path::temp_directory(tmem)!!.tappend("csq-index-override")!!;
+		Path dir = path::temp_directory(tmem)!!.tappend("ccu-index-override")!!;
 		if (path::exists(dir)) path::rmtree(dir)!!;
 		path::mkdir(dir)!!;
 		defer (void)path::rmtree(dir);
@@ -136,7 +136,7 @@ fn void open_documents_override_disk_files() @test
 }
 
 <*
- Indexes the standard library in CSQ_STDLIB (set by `mise run test`) and resolves `io::printn`.
+ Indexes the standard library in CCU_STDLIB (set by `mise run test`) and resolves `io::printn`.
 *>
 fn void resolves_into_the_stdlib() @test
 {
@@ -144,10 +144,10 @@ fn void resolves_into_the_stdlib() @test
 	defer index::free_documents();
 	@pool()
 	{
-		String? root = env::tget_var("CSQ_STDLIB");
+		String? root = env::tget_var("CCU_STDLIB");
 		if (catch root)
 		{
-			io::eprintn("CSQ_STDLIB is not set: skipping the stdlib index test");
+			io::eprintn("CCU_STDLIB is not set: skipping the stdlib index test");
 			return;
 		}
 		Clock clock = clock::now();

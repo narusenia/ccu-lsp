@@ -1,4 +1,4 @@
-module csq::lsp;
+module ccu::lsp;
 
 <*
  True when the client did not offer utf-8, so `character` counts UTF-16 code units (REQ-CORE-003).

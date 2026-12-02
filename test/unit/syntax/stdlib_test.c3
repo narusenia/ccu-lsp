@@ -1,16 +1,16 @@
-module csq::syntax::stdlib_test;
-import std::io, std::os::env, csq::syntax;
+module ccu::syntax::stdlib_test;
+import std::io, std::os::env, ccu::syntax;
 
 <*
  Regression test (REQ-CORE-001, REQ-OPS-003): every file of the standard library
- in CSQ_STDLIB parses without syntax errors. `mise run test` sets CSQ_STDLIB.
+ in CCU_STDLIB parses without syntax errors. `mise run test` sets CCU_STDLIB.
 *>
 fn void stdlib_parses_without_errors() @test => @pool()
 {
-	String? root = env::tget_var("CSQ_STDLIB");
+	String? root = env::tget_var("CCU_STDLIB");
 	if (catch root)
 	{
-		io::eprintn("CSQ_STDLIB is not set: skipping the stdlib parse test");
+		io::eprintn("CCU_STDLIB is not set: skipping the stdlib parse test");
 		return;
 	}
 	PathList files = path::ls(tmem, path::tnew(root)!!, no_dirs: true, mask: "*.c3", recursive: true)!!;

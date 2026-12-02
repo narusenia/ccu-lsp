@@ -1,5 +1,5 @@
-module csq::index::uri_test;
-import csq::index;
+module ccu::index::uri_test;
+import ccu::index;
 
 fn void uri_and_path_round_trip() @test => @pool()
 {

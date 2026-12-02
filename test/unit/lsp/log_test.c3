@@ -1,5 +1,5 @@
-module csq::lsp::log_test @test;
-import csq::lsp;
+module ccu::lsp::log_test @test;
+import ccu::lsp;
 
 fn void parses_levels()
 {

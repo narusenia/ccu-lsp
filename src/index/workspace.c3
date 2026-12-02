@@ -1,5 +1,5 @@
-module csq::index;
-import std::io, std::collections::list, std::collections::map, csq::syntax;
+module ccu::index;
+import std::io, std::collections::list, std::collections::map, ccu::syntax;
 
 <*
  A parsed source: a file read from disk at startup, or an open document.

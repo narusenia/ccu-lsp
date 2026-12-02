@@ -1,5 +1,5 @@
-module csq::features::symbols_test;
-import std::encoding::json, std::collections::object, csq::lsp, csq::index, csq::features;
+module ccu::features::symbols_test;
+import std::encoding::json, std::collections::object, ccu::lsp, ccu::index, ccu::features;
 
 <*
  The symbol named `name` anywhere in the tree, or null.

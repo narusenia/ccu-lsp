@@ -1,8 +1,8 @@
-# Requirements: csq-lsp
+# Requirements: ccu-lsp
 
 ## Overview
 
-csq-lsp is a Language Server Protocol server for [C3](https://c3-lang.org), written in C3.
+ccu-lsp is a Language Server Protocol server for [C3](https://c3-lang.org), written in C3.
 
 - **Rich**: offer more features than existing C3 language servers (notably accurate member completion, references, rename, semantic tokens and inlay hints)
 - **Lightweight**: a single native binary with no dependencies beyond the C3 standard library and `c3c`

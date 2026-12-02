@@ -1,5 +1,5 @@
-module csq::lsp::server_test;
-import std::io, std::collections::object, csq::lsp;
+module ccu::lsp::server_test;
+import std::io, std::collections::object, ccu::lsp;
 
 fn int run(String input, ByteWriter* w, lsp::RequestFn symbols = null)
 {
@@ -25,7 +25,7 @@ fn void shutdown_then_exit_returns_zero() @test
 		"Content-Length: 44\r\n\r\n{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"shutdown\"}"
 		"Content-Length: 33\r\n\r\n{\"jsonrpc\":\"2.0\",\"method\":\"exit\"}", &w);
 	test::eq(code, 0);
-	test::@check(w.str_view().contains(`"serverInfo":{"name":"csq-lsp"`));
+	test::@check(w.str_view().contains(`"serverInfo":{"name":"ccu-lsp"`));
 	test::@check(w.str_view().contains(`{"jsonrpc":"2.0","id":2,"result":null}`));
 }
 

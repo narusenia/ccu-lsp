@@ -1,5 +1,5 @@
-module csq::syntax::parser_test;
-import std::io, csq::syntax;
+module ccu::syntax::parser_test;
+import std::io, ccu::syntax;
 
 <*
  "KIND name" per top-level declaration, then "! message @offset" per error.

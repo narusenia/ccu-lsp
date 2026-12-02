@@ -45,13 +45,13 @@ Dotted keys are nested objects: `diagnostics.onSave` is written as `{"diagnostic
 
 - Logs go to stderr only; nothing but LSP messages is written to stdout. There is no log file: editors collect stderr (Neovim writes it to `lsp.log`).
 - Levels: `error`, `warn`, `info` (default), `debug`. `debug` adds each message's method and processing time, and each `c3c` command line and exit code.
-- The level comes from the `logLevel` key (REQ-OPS-001). The environment variable `CSQ_LSP_LOG` takes precedence and also applies before `initialize`.
+- The level comes from the `logLevel` key (REQ-OPS-001). The environment variable `CCU_LSP_LOG` takes precedence and also applies before `initialize`.
 - `warn` and `error` entries are also sent as `window/logMessage` (for example an unknown configuration key, or `c3c` not found). `window/showMessage` is used only for fatal errors that stop the server from working.
 
 ### Acceptance criteria
 
 - [ ] Nothing other than LSP messages appears on stdout at any level
-- [ ] `CSQ_LSP_LOG=debug` logs messages received before `initialize`
+- [ ] `CCU_LSP_LOG=debug` logs messages received before `initialize`
 - [ ] A missing `c3c` produces a `window/logMessage` warning
 
 ### Dependencies
@@ -97,14 +97,14 @@ End-to-end checks in Neovim are manual: they are the "done when" conditions of t
 
 ### Description
 
-- `project.json` at the repository root defines the executable target `csq-lsp`; `mise run build` runs `c3c build`.
+- `project.json` at the repository root defines the executable target `ccu-lsp`; `mise run build` runs `c3c build`.
 - Pushing a version tag makes GitHub Actions build release binaries for macOS (arm64, x86_64) and Linux (x86_64) and attach them to a GitHub Release. CI checks that Windows builds; no Windows binary is attached (best effort).
 - Users install a release binary directly or with mise's `github:` backend.
 - The README has a Neovim setup example using `vim.lsp.config`. Registering with nvim-lspconfig comes after v0.1. No editor extensions (VS Code, etc.).
 
 ### Acceptance criteria
 
-- [x] `mise run build` produces the `csq-lsp` binary
+- [x] `mise run build` produces the `ccu-lsp` binary
 - [ ] A tag push publishes the three release binaries
 - [ ] The README's Neovim example starts the server
 

@@ -1,4 +1,4 @@
-module csq::lsp;
+module ccu::lsp;
 import std::io, std::encoding::json, std::collections::object;
 
 excuse MISSING_CONTENT_LENGTH, BAD_CONTENT_LENGTH;

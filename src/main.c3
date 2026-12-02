@@ -1,5 +1,5 @@
-module csq;
-import std::io, std::time, std::collections::list, std::collections::object, csq::lsp, csq::index, csq::features, csq::project;
+module ccu;
+import std::io, std::time, std::collections::list, std::collections::object, ccu::lsp, ccu::index, ccu::features, ccu::project;
 
 fn int main(String[] args)
 {

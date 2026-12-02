@@ -1,5 +1,5 @@
-module csq::features::sync_test @test;
-import std::io, std::encoding::json, csq::lsp, csq::index, csq::features;
+module ccu::features::sync_test @test;
+import std::io, std::encoding::json, ccu::lsp, ccu::index, ccu::features;
 
 fn void open_change_close()
 {

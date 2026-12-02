@@ -1,4 +1,4 @@
-module csq::lsp;
+module ccu::lsp;
 import std::io, std::encoding::json, std::collections::object, std::collections::map, std::time;
 
 const int PARSE_ERROR = -32700;
@@ -191,7 +191,7 @@ fn Object* Server.initialize(&self, Object* params)
 		}
 	};
 	Object* info = result.set("serverInfo", object::new_obj(tmem));
-	info.set("name", "csq-lsp");
+	info.set("name", "ccu-lsp");
 	info.set("version", "0.1.0");
 	return result;
 }

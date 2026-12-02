@@ -1,5 +1,5 @@
-module csq::index;
-import std::collections::map, csq::syntax;
+module ccu::index;
+import std::collections::map, ccu::syntax;
 
 struct Document
 {

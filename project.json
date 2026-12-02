@@ -5,7 +5,7 @@
   "test-sources": [ "test/unit/**" ],
   "output": "build",
   "targets": {
-    "csq-lsp": { "type": "executable" }
+    "ccu-lsp": { "type": "executable" }
   },
   "opt": "O0"
 }

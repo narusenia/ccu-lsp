@@ -1,5 +1,5 @@
-module csq::project;
-import std::io, std::os::process, std::encoding::json, std::collections::list, std::collections::object, csq::lsp;
+module ccu::project;
+import std::io, std::os::process, std::encoding::json, std::collections::list, std::collections::object, ccu::lsp;
 
 <*
  The value of the `Installed directory` line of `c3c --version` output: a view into `output`.

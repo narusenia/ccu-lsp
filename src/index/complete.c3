@@ -1,5 +1,5 @@
-module csq::index;
-import std::collections::list, std::collections::set, csq::syntax;
+module ccu::index;
+import std::collections::list, std::collections::set, ccu::syntax;
 
 const sz MAX_CANDIDATES = 500;
 

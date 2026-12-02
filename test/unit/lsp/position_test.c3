@@ -1,5 +1,5 @@
-module csq::lsp::position_test;
-import csq::lsp;
+module ccu::lsp::position_test;
+import ccu::lsp;
 
 // "é" is 2 bytes / 1 UTF-16 unit, "😀" is 4 bytes / 2 units.
 const String TEXT = "aé😀b\nxy\n";

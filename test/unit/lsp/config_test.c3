@@ -1,5 +1,5 @@
-module csq::lsp::config_test @test;
-import std::encoding::json, std::collections::object, csq::lsp;
+module ccu::lsp::config_test @test;
+import std::encoding::json, std::collections::object, ccu::lsp;
 
 fn void defaults_without_options()
 {

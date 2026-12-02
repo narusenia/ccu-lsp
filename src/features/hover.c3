@@ -1,5 +1,5 @@
-module csq::features;
-import std::collections::object, std::collections::list, csq::lsp, csq::index, csq::syntax;
+module ccu::features;
+import std::collections::object, std::collections::list, ccu::lsp, ccu::index, ccu::syntax;
 
 <*
  textDocument/hover: the signature of the declaration under the cursor in a c3 code block,

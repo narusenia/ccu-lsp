@@ -13,11 +13,11 @@ The server has a protocol layer, a parser, a symbol index with per-document aren
 project.json
 src/
   main.c3                  # startup, the three threads (ADR-0003)
-  lsp/       csq::lsp      # JSON-RPC I/O, message types, dispatch, position encoding
-  syntax/    csq::syntax   # lexer, error-tolerant parser, AST
-  index/     csq::index    # symbol table, document arenas, type inference
-  project/   csq::project  # source and stdlib discovery, c3c diagnostics thread
-  features/  csq::features # completion, hover, definition, ...; one file per feature
+  lsp/       ccu::lsp      # JSON-RPC I/O, message types, dispatch, position encoding
+  syntax/    ccu::syntax   # lexer, error-tolerant parser, AST
+  index/     ccu::index    # symbol table, document arenas, type inference
+  project/   ccu::project  # source and stdlib discovery, c3c diagnostics thread
+  features/  ccu::features # completion, hover, definition, ...; one file per feature
 test/
   unit/                    # @test functions, per module
   protocol/                # scripted exchanges and the C3 test runner

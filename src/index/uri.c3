@@ -1,4 +1,4 @@
-module csq::index;
+module ccu::index;
 import std::io;
 
 fn int hex_value(char c) @private

@@ -1,5 +1,5 @@
-module csq::syntax::lexer_test;
-import csq::syntax;
+module ccu::syntax::lexer_test;
+import ccu::syntax;
 
 <*
  The token kinds of `src`, space separated. Temp allocations: call inside @pool.

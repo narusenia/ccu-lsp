@@ -1,5 +1,5 @@
-module csq::features;
-import std::collections::object, csq::lsp, csq::index;
+module ccu::features;
+import std::collections::object, ccu::lsp, ccu::index;
 
 <*
  Publishes the own parser's syntax errors for `doc` (REQ-CORE-002), or an
@@ -18,7 +18,7 @@ fn void publish_syntax_errors(String uri, index::Document* doc)
 				Object* d = object::new_obj(tmem);
 				d.set("range", range(doc.text, e.start, (sz)e.start + e.len));
 				d.set("severity", 1);   // DiagnosticSeverity.Error
-				d.set("source", "csq-lsp");
+				d.set("source", "ccu-lsp");
 				d.set("message", e.message);
 				list.push_object(d);
 			}

@@ -1,4 +1,4 @@
-module csq::lsp;
+module ccu::lsp;
 import std::collections::object;
 
 <*

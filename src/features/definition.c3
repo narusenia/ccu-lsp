@@ -1,5 +1,5 @@
-module csq::features;
-import std::collections::object, std::collections::list, csq::lsp, csq::index;
+module ccu::features;
+import std::collections::object, std::collections::list, ccu::lsp, ccu::index;
 
 <*
  Resolves the name at the position of a TextDocumentPositionParams. Temp allocations: call inside @pool.

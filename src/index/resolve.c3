@@ -1,5 +1,5 @@
-module csq::index;
-import std::collections::list, csq::syntax;
+module ccu::index;
+import std::collections::list, ccu::syntax;
 
 <*
  The name under the cursor, with its qualifiers as written.

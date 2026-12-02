@@ -1,5 +1,5 @@
-module csq::features;
-import std::collections::object, csq::lsp, csq::index;
+module ccu::features;
+import std::collections::object, ccu::lsp, ccu::index;
 
 fn void did_open(Object* params)
 {

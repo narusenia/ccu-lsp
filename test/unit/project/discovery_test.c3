@@ -1,5 +1,5 @@
-module csq::project::discovery_test;
-import std::io, std::collections::list, std::sort, csq::project;
+module ccu::project::discovery_test;
+import std::io, std::collections::list, std::sort, ccu::project;
 
 fn void installed_dir_from_version_output() @test
 {
@@ -53,7 +53,7 @@ fn String[] found(String root)
 
 fn void sources_without_project_json() @test => @pool()
 {
-	Path dir = make_tree("csq-discovery-plain", { "a.c3", "sub/b.c3i", "sub/c.txt" });
+	Path dir = make_tree("ccu-discovery-plain", { "a.c3", "sub/b.c3i", "sub/c.txt" });
 	defer (void)path::rmtree(dir);
 	String[] rel = found(dir);
 	test::eq(rel.len, 2);
@@ -63,7 +63,7 @@ fn void sources_without_project_json() @test => @pool()
 
 fn void sources_from_project_json() @test => @pool()
 {
-	Path dir = make_tree("csq-discovery-project", { "src/a.c3", "src/deep/b.c3", "lib/c.c3", "lib/deep/d.c3", "one/e.c3", "f.c3", "skipped/g.c3" });
+	Path dir = make_tree("ccu-discovery-project", { "src/a.c3", "src/deep/b.c3", "lib/c.c3", "lib/deep/d.c3", "one/e.c3", "f.c3", "skipped/g.c3" });
 	defer (void)path::rmtree(dir);
 	file::save(dir.tappend("project.json")!!, `{ // c3c allows comments
 		"sources": [ "src/**", "lib/*.c3", "one", "f.c3", "missing.c3" ] }`)!!;

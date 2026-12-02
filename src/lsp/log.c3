@@ -1,4 +1,4 @@
-module csq::lsp;
+module ccu::lsp;
 import std::io, std::os::env, std::collections::object;
 
 enum LogLevel
@@ -25,13 +25,13 @@ fn LogLevel? parse_log_level(String name)
 }
 
 <*
- Applies CSQ_LSP_LOG. Called once at startup, before any message is read.
+ Applies CCU_LSP_LOG. Called once at startup, before any message is read.
 *>
 fn void log_init_from_env()
 {
 	@pool()
 	{
-		String? name = env::tget_var("CSQ_LSP_LOG");
+		String? name = env::tget_var("CCU_LSP_LOG");
 		if (catch name) return;
 		if (try level = parse_log_level(name))
 		{
@@ -39,12 +39,12 @@ fn void log_init_from_env()
 			log_level_from_env = true;
 			return;
 		}
-		log(WARN, "unknown CSQ_LSP_LOG value '%s'", name);
+		log(WARN, "unknown CCU_LSP_LOG value '%s'", name);
 	};
 }
 
 <*
- Applies the logLevel configuration key; CSQ_LSP_LOG takes precedence.
+ Applies the logLevel configuration key; CCU_LSP_LOG takes precedence.
 *>
 fn void log_set_level(LogLevel level)
 {

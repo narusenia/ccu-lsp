@@ -1,5 +1,5 @@
-module csq::lsp::rpc_test @test;
-import std::io, csq::lsp;
+module ccu::lsp::rpc_test @test;
+import std::io, ccu::lsp;
 
 fn void reads_two_messages()
 {

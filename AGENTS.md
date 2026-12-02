@@ -1,6 +1,6 @@
-# csq-lsp — agent guide
+# ccu-lsp — agent guide
 
-csq-lsp is a Language Server Protocol server for C3, written in C3 (c3c 0.8.x).
+ccu-lsp is a Language Server Protocol server for C3, written in C3 (c3c 0.8.x).
 
 ## Where things are
 

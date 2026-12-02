@@ -1,4 +1,4 @@
-module csq::syntax;
+module ccu::syntax;
 
 <*
  Token kinds, in the order of c3c v0.8.6 `TokenType` (src/compiler/enums.h);

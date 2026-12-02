@@ -1,5 +1,5 @@
-module csq::features;
-import std::collections::object, csq::lsp, csq::index, csq::syntax;
+module ccu::features;
+import std::collections::object, ccu::lsp, ccu::index, ccu::syntax;
 
 <*
  textDocument/completion: a CompletionList for the position (REQ-FEAT-001), or null when the

@@ -1,5 +1,5 @@
-module csq::index::document_test @test;
-import csq::index;
+module ccu::index::document_test @test;
+import ccu::index;
 
 fn void open_edit_close()
 {

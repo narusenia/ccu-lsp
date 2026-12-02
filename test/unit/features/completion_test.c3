@@ -1,6 +1,6 @@
-module csq::features::completion_test;
+module ccu::features::completion_test;
 import std::io, std::os::env, std::collections::list, std::collections::object, std::encoding::json;
-import csq::lsp, csq::index, csq::features, csq::project;
+import ccu::lsp, ccu::index, ccu::features, ccu::project;
 
 const String LIB = `module app::util;
 <*
@@ -210,7 +210,7 @@ fn void nothing_in_comments_and_literals() @test
 }
 
 <*
- With the standard library in CSQ_STDLIB (set by `mise run test`): `io::pr` offers `printn`,
+ With the standard library in CCU_STDLIB (set by `mise run test`): `io::pr` offers `printn`,
  and the unqualified list is capped.
 *>
 fn void completes_from_the_stdlib() @test
@@ -220,10 +220,10 @@ fn void completes_from_the_stdlib() @test
 	lsp::position_utf16 = true;
 	@pool()
 	{
-		String? root = env::tget_var("CSQ_STDLIB");
+		String? root = env::tget_var("CCU_STDLIB");
 		if (catch root)
 		{
-			io::eprintn("CSQ_STDLIB is not set: skipping the stdlib completion test");
+			io::eprintn("CCU_STDLIB is not set: skipping the stdlib completion test");
 			return;
 		}
 		List{String} files;

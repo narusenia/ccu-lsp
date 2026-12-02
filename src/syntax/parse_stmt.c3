@@ -1,4 +1,4 @@
-module csq::syntax;
+module ccu::syntax;
 import std::collections::list;
 
 <*

@@ -1,5 +1,5 @@
-module csq::features::definition_hover_test;
-import std::encoding::json, std::collections::object, csq::lsp, csq::index, csq::features;
+module ccu::features::definition_hover_test;
+import std::encoding::json, std::collections::object, ccu::lsp, ccu::index, ccu::features;
 
 const String LIB = `module lib;
 <*

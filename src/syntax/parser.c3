@@ -25,7 +25,7 @@ struct Parser @private
 fn Ast* parse(String src)
 {
 	Ast* ast = mem::new(Ast);
-	ast.arena.init(mem, 16 * 1024);
+	ast.arena.init(mem, 64 * 1024);
 	Allocator a = &ast.arena;
 	ast.src = src.copy(a);
 	ast.lexed = lex(a, ast.src);

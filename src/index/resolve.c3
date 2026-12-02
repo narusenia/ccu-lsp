@@ -9,8 +9,7 @@ struct Target
 	String name;
 	String path;        // `io` of `io::printn`, or ""
 	bool member;        // follows a '.'
-	String recv;        // the receiver before the '.' when it is a plain name, else ""
-	String recv_path;
+	sz dot;             // the token index of that '.'
 }
 
 fn bool is_name(syntax::TokenKind k) @inline @private
@@ -47,8 +46,7 @@ fn String path_before(syntax::Ast* ast, syntax::Token[] toks, sz i) @private
 
 <*
  The name token at `offset` (or ending there) and its qualifiers.
- shortcut: works on tokens, not on Expr/TypeRef nodes, which gives the same name, path and
- receiver for v0.1; switch to the AST when receivers need type inference (REQ-CORE-006).
+ shortcut: works on tokens, not on Expr/TypeRef nodes, so it also works in broken statements.
 *>
 fn Target? target_at(syntax::Ast* ast, sz offset)
 {
@@ -71,12 +69,7 @@ fn Target? target_at(syntax::Ast* ast, sz offset)
 	if (!t.path.len && i >= 2 && toks[i - 1].kind == DOT)
 	{
 		t.member = true;
-		syntax::Token r = toks[i - 2];
-		if (r.kind == TYPE_IDENT || r.kind == IDENT)
-		{
-			t.recv = ast.text({ r.start, r.len });
-			t.recv_path = path_before(ast, toks, i - 2);
-		}
+		t.dot = i - 1;
 	}
 	return t;
 }
@@ -262,56 +255,11 @@ fn void find_global(Context* c, String name, String path, List{Resolved}* out) @
 }
 
 <*
- The declarations of the type of receiver `recv` (written with qualifier `recv_path`) and the
- type's name, or "" when it cannot be told without type inference. The receiver is a type
- name, or a local, parameter, `self` or global whose declared type is written.
-*>
-fn String receiver_type(Context* c, String recv, String recv_path, List{Resolved}* types) @private
-{
-	if (!recv.len) return "";
-	String type_name = recv;
-	String type_path = recv_path;
-	if (recv[0] >= 'a' && recv[0] <= 'z')
-	{
-		syntax::Decl* v = recv_path.len ? null : find_local(c, recv);
-		if (!v)
-		{
-			List{Resolved} globals;
-			globals.tinit();
-			find_global(c, recv, recv_path, &globals);
-			if (globals.len()) v = globals[0].decl;
-		}
-		if (!v) return "";
-		syntax::TypeRef type = v.type;
-		if (!type.name.len && v.name == "self" && c.func) type = c.func.parent;
-		if (!type.name.len) return "";
-		type_name = type.name;
-		type_path = type.path;
-	}
-	find_global(c, type_name, type_path, types);
-	return type_name;
-}
-
-<*
- `recv.name`: methods named `name` of the receiver type and members or enum values of it.
+ `recv.name`: the member, enum value or method `name` of the receiver's inferred type (REQ-CORE-006).
 *>
 fn void find_member(Context* c, Target* t, List{Resolved}* out) @private
 {
-	List{Resolved} types;
-	types.tinit();
-	String type_name = receiver_type(c, t.recv, t.recv_path, &types);
-	if (!type_name.len) return;
-	foreach (r : types)
-	{
-		foreach (child : r.decl.children)
-		{
-			if (child.name == t.name) out.push({ child, r.ast, r.uri });
-		}
-	}
-	foreach (s : symbols_named(t.name))
-	{
-		if (s.decl.parent.name == type_name) out.push({ s.decl, s.source.ast, s.source.uri });
-	}
+	foreach (m : members_before(c, t.dot, t.name, false)) out.push(m.r);
 }
 
 <*

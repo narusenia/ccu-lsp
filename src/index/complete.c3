@@ -114,7 +114,7 @@ fn bool in_literal(syntax::Ast* ast, syntax::Token t, sz offset) @private
  Completion candidates at `offset`. The context is found from the tokens before the cursor,
  so it works while the statement being typed does not parse:
  `path::prefix` gives the declarations and sub-modules of the matching modules,
- `recv.prefix` the members and methods of the receiver's type when its type is written,
+ `recv.prefix` the members and methods of the receiver's inferred type (REQ-CORE-006),
  anything else the locals, visible globals, keywords and module qualifiers.
  Inside comments, literals and doc contracts there are none.
  Temp allocations: call inside @pool.
@@ -171,53 +171,11 @@ fn Completion complete(String uri, syntax::Ast* ast, sz offset)
 	}
 	if (op >= 1 && toks[op].kind == DOT)
 	{
-		syntax::Token r = toks[op - 1];
-		if (r.kind == IDENT || r.kind == TYPE_IDENT)
-		{
-			complete_member(&out, &c, ast.text({ r.start, r.len }), path_before(ast, toks, op - 1));
-		}
+		foreach (m : members_before(&c, op, out.prefix, true)) out.add_decl(m.r.decl, m.r.ast);
 		return out;
 	}
 	complete_plain(&out, &c);
 	return out;
-}
-
-<*
- The members, enum values and interface methods of a type, entering anonymous members.
-*>
-fn void add_children(Completion* out, syntax::Decl* type, syntax::Ast* ast)
-{
-	foreach (child : type.children)
-	{
-		if (child.name.len)
-		{
-			out.add_decl(child, ast);
-		}
-		else
-		{
-			add_children(out, child, ast);
-		}
-	}
-}
-
-fn void complete_member(Completion* out, Context* c, String recv, String recv_path) @private
-{
-	List{Resolved} types;
-	types.tinit();
-	String type_name = receiver_type(c, recv, recv_path, &types);
-	if (!type_name.len) return;
-	foreach (r : types) add_children(out, r.decl, r.ast);
-	String prefix = out.prefix;
-	symbols.@each(; String name, List{Symbol} list)
-	{
-		if (name.starts_with(prefix))
-		{
-			foreach (s : list)
-			{
-				if (s.decl.parent.name == type_name) out.add_decl(s.decl, s.source.ast);
-			}
-		}
-	};
 }
 
 enum GlobalFilter : char @private

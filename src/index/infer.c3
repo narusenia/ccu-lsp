@@ -1,0 +1,578 @@
+module ccu::index;
+import std::collections::list, ccu::syntax;
+
+// Type inference for member access (REQ-CORE-006). Everything is temp allocated: call inside @pool.
+
+const int MAX_DEPTH @private = 24;   // bounds recursion through aliases, initializers and receivers
+
+<*
+ A type as written: a base name resolved in `ctx`, its generic arguments and the suffix after them.
+*>
+struct Ty @private
+{
+	String path;            // `io` of `io::File`, or ""
+	String name;            // "" for `$typeof(...)` and for a nested type (`nested` set)
+	Ty*[] args;             // generic arguments: `int` of `List{int}`
+	String suffix;          // `*`, `[]`, `[4]*` ...; the optional `?` is dropped
+	Context* ctx;           // where `path` and `name` are looked up
+	Resolved nested;        // a struct or union declared inside another type, with no name of its own
+}
+
+<*
+ A generic parameter (`Type` of `module std::collections::list <Type>;`) bound to an argument.
+*>
+struct Binding @private
+{
+	String name;
+	Ty* ty;
+}
+
+enum ValKind : char @private
+{
+	VALUE,   // a value of type `ty`
+	TYPE,    // the type `ty` itself: `Foo` in `Foo.bar`
+	FUNC,    // a function, macro or method: `func`, with the receiver's bindings
+}
+
+struct Val @private
+{
+	ValKind kind;
+	Ty* ty;
+	Resolved func;
+	Binding[] bindings;
+}
+
+<*
+ A member found on a type: a field, enum value, interface method or method.
+*>
+struct Member @private
+{
+	Resolved r;
+	Binding[] bindings;   // of the type it was found on
+	Ty* owner;            // the type it was found on
+}
+
+fn Context* ctx_of(String uri, syntax::Ast* ast, sz offset) @private
+{
+	Context* c = mem::tnew(Context);
+	*c = context_at(uri, ast, offset);
+	return c;
+}
+
+fn Context* ctx_of_resolved(Resolved r) @inline @private => ctx_of(r.uri, r.ast, r.decl.span.start);
+
+fn bool is_ident_char(char c) @inline @private => c.is_alnum() || c == '_' || c == '$';
+
+<*
+ The index of the bracket closing the one at `open`, or `s.len`.
+*>
+fn sz closing(String s, sz open) @private
+{
+	int depth;
+	for (sz i = open; i < s.len; i++)
+	{
+		switch (s[i])
+		{
+			case '(':
+			case '[':
+			case '{':
+				depth++;
+			case ')':
+			case ']':
+			case '}':
+				if (--depth == 0) return i;
+			default:
+				break;
+		}
+	}
+	return s.len;
+}
+
+<*
+ Parses the text of a type (`std::io::File*`, `List{Foo*}[]`, `int?`) in `ctx`, substituting
+ the generic parameters in `bindings`. Unparsable text gives a type without a name.
+ shortcut: whitespace inside a type is only skipped between its parts, enough for written code.
+*>
+fn Ty* ty_from_text(String text, Context* ctx, Binding[] bindings, int depth = 0) @private
+{
+	Ty* t = mem::tnew(Ty, { .ctx = ctx });
+	String s = text.trim();
+	sz i;
+	sz name_start;
+	while (true)
+	{
+		name_start = i;
+		while (i < s.len && is_ident_char(s[i])) i++;
+		if (i + 1 < s.len && s[i] == ':' && s[i + 1] == ':' && i > name_start)
+		{
+			i += 2;
+			continue;
+		}
+		break;
+	}
+	t.name = s[name_start:i - name_start];
+	if (name_start) t.path = s[:name_start - 2];
+	String rest = s[i..].trim();
+	if (rest.len && rest[0] == '{' && depth < MAX_DEPTH)
+	{
+		sz close = closing(rest, 0);
+		String inner = rest[1:close > 0 ? close - 1 : 0];
+		List{Ty*} args;
+		args.tinit();
+		sz start;
+		int nest;
+		for (sz j = 0; j <= inner.len; j++)
+		{
+			if (j < inner.len)
+			{
+				char c = inner[j];
+				if (c == '(' || c == '[' || c == '{') nest++;
+				if (c == ')' || c == ']' || c == '}') nest--;
+				if (c != ',' || nest) continue;
+			}
+			String arg = inner[start:j - start].trim();
+			if (arg.len) args.push(ty_from_text(arg, ctx, bindings, depth + 1));
+			start = j + 1;
+		}
+		t.args = args.array_view();
+		rest = close < rest.len ? rest[close + 1..].trim() : "";
+	}
+	t.suffix = rest.ends_with("?") ? rest[:rest.len - 1] : rest;
+	if (!t.path.len)
+	{
+		foreach (b : bindings)
+		{
+			if (b.name != t.name) continue;
+			Ty* sub = mem::tnew(Ty);
+			*sub = *b.ty;
+			sub.suffix = b.ty.suffix.tconcat(t.suffix);
+			return sub;
+		}
+	}
+	return t;
+}
+
+fn Ty* ty_of_ref(syntax::TypeRef ref, syntax::Ast* ast, Context* ctx, Binding[] bindings) @private
+{
+	if (!ref.span.len) return null;
+	return ty_from_text(ast.text(ref.span), ctx, bindings);
+}
+
+fn Ty* with_suffix(Ty* t, String suffix) @private
+{
+	Ty* out = mem::tnew(Ty);
+	*out = *t;
+	out.suffix = suffix;
+	return out;
+}
+
+<*
+ The generic parameter names of `d`: its own (`struct Atomic <Type>`) or its module's.
+*>
+fn String[] generic_names(syntax::Decl* d, syntax::Ast* ast) @private
+{
+	if (d.generics.len()) return d.generics.array_view();
+	String[] names;
+	foreach (m : ast.decls)
+	{
+		if (m.span.start > d.span.start) break;
+		if (m.kind == MODULE) names = m.generics.array_view();
+	}
+	return names;
+}
+
+<*
+ The declaration a type name refers to, following `alias`es, with the bindings of its generic
+ parameters. Builtin and unknown types give a null decl.
+*>
+fn Resolved type_decl(Ty* t, Binding[]* bindings, int depth = 0) @private
+{
+	*bindings = {};
+	if (t.nested.decl) return t.nested;
+	if (!t.name.len || depth > MAX_DEPTH) return {};
+	List{Resolved} found;
+	found.tinit();
+	find_global(t.ctx, t.name, t.path, &found);
+	foreach (r : found)
+	{
+		switch (r.decl.kind)
+		{
+			case ALIAS:
+				if (r.decl.params.len() || !r.decl.type.span.len) continue;   // `alias Cb = fn ...`, `alias f = g`
+				Context* ctx = ctx_of_resolved(r);
+				Ty* target = ty_of_ref(r.decl.type, r.ast, ctx, {});
+				if (target.suffix.len) return {};   // an alias of a pointer or array type
+				return type_decl(target, bindings, depth + 1);
+			case STRUCT:
+			case UNION:
+			case BITSTRUCT:
+			case ENUM:
+			case FAULT:
+			case CONSTSET:
+			case INTERFACE:
+			case TYPEDEF:
+				String[] names = generic_names(r.decl, r.ast);
+				sz n = min(names.len, t.args.len);
+				if (n)
+				{
+					Binding[] b = mem::talloc_array(Binding, n);
+					for (sz i = 0; i < n; i++) b[i] = { names[i], t.args[i] };
+					*bindings = b;
+				}
+				return r;
+			default:
+				continue;
+		}
+	}
+	return {};
+}
+
+<*
+ True when `s` has a member `name` (or one starting with `name` when `prefix` is set).
+*>
+fn bool name_matches(String s, String name, bool prefix) @inline @private
+{
+	return prefix ? s.starts_with(name) : s == name;
+}
+
+fn void add_child_members(List{Member}* out, Resolved type, Binding[] bindings, Ty* owner, String name, bool prefix) @private
+{
+	foreach (child : type.decl.children)
+	{
+		if (!child.name.len)
+		{
+			add_child_members(out, { child, type.ast, type.uri }, bindings, owner, name, prefix);
+		}
+		else if (name_matches(child.name, name, prefix))
+		{
+			out.push({ { child, type.ast, type.uri }, bindings, owner });
+		}
+	}
+}
+
+fn void add_methods(List{Member}* out, String type_name, Binding[] bindings, Ty* owner, String name, bool prefix) @private
+{
+	if (!prefix)
+	{
+		foreach (s : symbols_named(name))
+		{
+			if (s.decl.parent.name == type_name) out.push({ { s.decl, s.source.ast, s.source.uri }, bindings, owner });
+		}
+		return;
+	}
+	symbols.@each(; String key, List{Symbol} list)
+	{
+		if (key.starts_with(name))
+		{
+			foreach (s : list)
+			{
+				if (s.decl.parent.name == type_name) out.push({ { s.decl, s.source.ast, s.source.uri }, bindings, owner });
+			}
+		}
+	};
+}
+
+<*
+ The members of type `t`: fields, enum values and interface methods, then methods. A `typedef`
+ has its own methods, the fields of its base type and, when `inline`, the base type's methods.
+ `any` has the methods of every visible interface.
+*>
+fn void type_members(Ty* t, String name, bool prefix, List{Member}* out, bool methods = true, int depth = 0) @private
+{
+	if (depth > MAX_DEPTH) return;
+	if (!t.path.len && t.name == "any")
+	{
+		symbols.@each(; String key, List{Symbol} list)
+		{
+			foreach (s : list)
+			{
+				if (s.decl.kind != INTERFACE || !t.ctx.sees(s.mod)) continue;
+				add_child_members(out, { s.decl, s.source.ast, s.source.uri }, {}, t, name, prefix);
+			}
+		};
+		return;
+	}
+	Binding[] bindings;
+	Resolved r = type_decl(t, &bindings);
+	if (!r.decl) return;
+	if (r.decl.kind == TYPEDEF)
+	{
+		if (methods) add_methods(out, r.decl.name, bindings, t, name, prefix);
+		Ty* base = ty_of_ref(r.decl.type, r.ast, ctx_of_resolved(r), bindings);
+		if (base && !base.suffix.len) type_members(base, name, prefix, out, methods && r.decl.is_inline, depth + 1);
+		return;
+	}
+	add_child_members(out, r, bindings, t, name, prefix);
+	if (methods && r.decl.name.len && !t.nested.decl) add_methods(out, r.decl.name, bindings, t, name, prefix);
+}
+
+<*
+ The members reachable with `.` from `v`: pointers are dereferenced, arrays have none here.
+*>
+fn void val_members(Val v, String name, bool prefix, List{Member}* out) @private
+{
+	if (!v.ty) return;
+	switch (v.kind)
+	{
+		case VALUE:
+			foreach (c : v.ty.suffix) if (c != '*') return;
+			type_members(v.ty, name, prefix, out);
+		case TYPE:
+			if (!v.ty.suffix.len) type_members(v.ty, name, prefix, out);
+		case FUNC:
+			return;
+	}
+}
+
+fn Val? member_val(Val v, String name) @private
+{
+	List{Member} found;
+	found.tinit();
+	val_members(v, name, false, &found);
+	if (!found.len()) return NOT_FOUND~;
+	Member m = found[0];
+	syntax::Decl* d = m.r.decl;
+	switch (d.kind)
+	{
+		case FUNC:
+		case MACRO:
+			return { .kind = FUNC, .func = m.r, .bindings = m.bindings };
+		case ENUM_VALUE:
+			return { .kind = VALUE, .ty = with_suffix(m.owner, "") };
+		case STRUCT:
+		case UNION:
+		case BITSTRUCT:
+			return { .kind = VALUE, .ty = mem::tnew(Ty, { .nested = m.r, .ctx = m.owner.ctx }) };
+		default:
+			Ty* t = ty_of_ref(d.type, m.r.ast, ctx_of_resolved(m.r), m.bindings);
+			if (!t) return NOT_FOUND~;
+			return { .kind = VALUE, .ty = t };
+	}
+}
+
+fn Val? call_val(Val v) @private
+{
+	if (v.kind != FUNC) return NOT_FOUND~;
+	Ty* t = ty_of_ref(v.func.decl.type, v.func.ast, ctx_of_resolved(v.func), v.bindings);
+	if (!t) return NOT_FOUND~;
+	return { .kind = VALUE, .ty = t };
+}
+
+<*
+ `v[i]`: the element of an array, slice or pointer.
+ shortcut: overloaded `[]` operators are not followed (REQ-CORE-006 leaves them out).
+*>
+fn Val? index_val(Val v) @private
+{
+	if (v.kind != VALUE) return NOT_FOUND~;
+	String s = v.ty.suffix;
+	if (s.ends_with("*")) return { .kind = VALUE, .ty = with_suffix(v.ty, s[:s.len - 1]) };
+	if (!s.ends_with("]")) return NOT_FOUND~;
+	sz open = s.rindex_of_char('[') ?? 0;
+	return { .kind = VALUE, .ty = with_suffix(v.ty, s[:open]) };
+}
+
+fn bool is_type_name(String name) @private
+{
+	if (!name.len) return false;
+	char c = name[0] == '$' && name.len > 1 ? name[1] : name[0];
+	if (!c.is_upper()) return false;
+	foreach (x : name) if (x.is_lower()) return true;
+	return false;
+}
+
+<*
+ The value of a variable, parameter or constant `d`, declared in `ctx`.
+*>
+fn Val? decl_val(syntax::Decl* d, syntax::Ast* ast, Context* ctx, int depth) @private
+{
+	if (d.type.span.len) return { .kind = VALUE, .ty = ty_of_ref(d.type, ast, ctx, {}) };
+	if (d.name == "self" && ctx.func && ctx.func.parent.span.len)
+	{
+		Ty* t = ty_of_ref(ctx.func.parent, ast, ctx, {});
+		return { .kind = VALUE, .ty = with_suffix(t, d.is_ref ? "*" : "") };
+	}
+	if (d.init) return expr_val(d.init, ctx, depth + 1);
+	return NOT_FOUND~;
+}
+
+<*
+ The value or type named `path::name` at `c`.
+*>
+fn Val? name_val(Context* c, String path, String name, int depth) @private
+{
+	if (depth > MAX_DEPTH) return NOT_FOUND~;
+	if (is_type_name(name))
+	{
+		return { .kind = TYPE, .ty = mem::tnew(Ty, { .path = path, .name = name, .ctx = c }) };
+	}
+	if (!path.len)
+	{
+		syntax::Decl* local = find_local(c, name);
+		if (local) return decl_val(local, c.ast, c, depth);
+	}
+	List{Resolved} found;
+	found.tinit();
+	find_global(c, name, path, &found);
+	foreach (r : found)
+	{
+		switch (r.decl.kind)
+		{
+			case FUNC:
+			case MACRO:
+				return { .kind = FUNC, .func = r };
+			case VAR:
+			case CONST:
+				return decl_val(r.decl, r.ast, ctx_of_resolved(r), depth);
+			default:
+				continue;
+		}
+	}
+	return NOT_FOUND~;
+}
+
+<*
+ The value of expression `e`, written in the source of `c`.
+*>
+fn Val? expr_val(syntax::Expr* e, Context* c, int depth) @private
+{
+	if (!e || depth > MAX_DEPTH) return NOT_FOUND~;
+	switch (e.kind)
+	{
+		case IDENT:
+			return name_val(c, e.path, e.name, depth + 1);
+		case LITERAL:
+			if (e.op != STRING) return NOT_FOUND~;
+			return { .kind = VALUE, .ty = mem::tnew(Ty, { .name = "String", .ctx = c }) };
+		case TYPE:
+		case GENERIC:
+			return { .kind = TYPE, .ty = ty_from_text(c.ast.text(e.span), c, {}) };
+		case CAST:
+			if (!e.type) return NOT_FOUND~;
+			return { .kind = VALUE, .ty = ty_of_ref(*e.type, c.ast, c, {}) };
+		case INITIALIZER:
+			if (!e.type) return NOT_FOUND~;
+			return { .kind = VALUE, .ty = ty_of_ref(*e.type, c.ast, c, {}) };
+		case GROUP:
+			return expr_val(e.left, c, depth + 1);
+		case CALL:
+			return call_val(expr_val(e.left, c, depth + 1)!);
+		case ACCESS:
+			if (!e.right || e.right.kind != IDENT) return NOT_FOUND~;
+			return member_val(expr_val(e.left, c, depth + 1)!, e.right.name);
+		case SUBSCRIPT:
+			Val v = expr_val(e.left, c, depth + 1)!;
+			if (e.right && e.right.kind == RANGE) return v;
+			return index_val(v);
+		case UNARY:
+			Val v = expr_val(e.left, c, depth + 1)!;
+			if (e.op == STAR) return index_val(v);
+			if (e.op == AMP && v.kind == VALUE) return { .kind = VALUE, .ty = with_suffix(v.ty, v.ty.suffix.tconcat("*")) };
+			return NOT_FOUND~;
+		case POST_UNARY:
+			if (e.op != BANG && e.op != BANGBANG) return NOT_FOUND~;
+			return expr_val(e.left, c, depth + 1);
+		case BINARY:
+			if (e.op != QUESTQUEST) return NOT_FOUND~;
+			return expr_val(e.left, c, depth + 1);
+		default:
+			return NOT_FOUND~;
+	}
+}
+
+<*
+ The value of the expression ending just before token `end`, read backwards from the tokens so
+ that it works while the statement does not parse: names, `a.b`, calls, subscripts, groups,
+ `f()!`, string literals.
+*>
+fn Val? tokens_val(Context* c, syntax::Token[] toks, sz end, int depth = 0) @private
+{
+	if (end <= 0 || depth > MAX_DEPTH) return NOT_FOUND~;
+	syntax::Token t = toks[end - 1];
+	switch (t.kind)
+	{
+		case RPAREN:
+		case RBRACKET:
+			sz open = matching_open(toks, end - 1);
+			if (open < 0) return NOT_FOUND~;
+			if (t.kind == RBRACKET) return index_val(tokens_val(c, toks, open, depth + 1)!);
+			if (open > 0 && ends_operand(toks[open - 1].kind)) return call_val(tokens_val(c, toks, open, depth + 1)!);
+			return tokens_val(c, toks, end - 1, depth + 1);   // `(expr)`
+		case BANG:
+		case BANGBANG:
+			return tokens_val(c, toks, end - 1, depth + 1);
+		case STRING:
+			return { .kind = VALUE, .ty = mem::tnew(Ty, { .name = "String", .ctx = c }) };
+		case IDENT:
+		case CONST_IDENT:
+		case TYPE_IDENT:
+		case AT_IDENT:
+			String name = c.ast.text({ t.start, t.len });
+			if (end >= 2 && toks[end - 2].kind == DOT)
+			{
+				return member_val(tokens_val(c, toks, end - 2, depth + 1)!, name);
+			}
+			return name_val(c, path_before(c.ast, toks, end - 1), name, depth + 1);
+		default:
+			if (syntax::is_type_keyword(t.kind)) return { .kind = TYPE, .ty = mem::tnew(Ty, { .name = c.ast.text({ t.start, t.len }), .ctx = c }) };
+			return NOT_FOUND~;
+	}
+}
+
+fn bool ends_operand(syntax::TokenKind k) @inline @private
+{
+	switch (k)
+	{
+		case IDENT:
+		case CONST_IDENT:
+		case TYPE_IDENT:
+		case AT_IDENT:
+		case RPAREN:
+		case RBRACKET:
+		case BANG:
+		case BANGBANG:
+			return true;
+		default:
+			return false;
+	}
+}
+
+<*
+ The index of the `(` or `[` matching the closing token at `close`, or -1.
+*>
+fn sz matching_open(syntax::Token[] toks, sz close) @private
+{
+	int depth;
+	for (sz i = close; i >= 0; i--)
+	{
+		switch (toks[i].kind)
+		{
+			case RPAREN:
+			case RBRACKET:
+				depth++;
+			case LPAREN:
+			case LBRACKET:
+				if (--depth == 0) return i;
+			case EOS:
+			case LBRACE:
+			case RBRACE:
+				return -1;
+			default:
+				break;
+		}
+	}
+	return -1;
+}
+
+<*
+ The members (starting with `prefix`, or named `prefix` when `exact`) of the receiver ending
+ before the `.` at token `dot`.
+*>
+fn List{Member} members_before(Context* c, sz dot, String name, bool prefix) @private
+{
+	List{Member} out;
+	out.tinit();
+	syntax::Token[] toks = c.ast.lexed.tokens.array_view();
+	if (try v = tokens_val(c, toks, dot)) val_members(v, name, prefix, &out);
+	return out;
+}

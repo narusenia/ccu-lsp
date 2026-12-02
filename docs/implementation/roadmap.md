@@ -9,4 +9,5 @@
 
 ## Notes
 
+- Gaps accepted for v0.1 are listed in [limitations.md](limitations.md).
 - v0.1 indexes the standard library and the workspace synchronously before answering `initialize` (about 0.2-0.3 s for the standard library). The reader and diagnostics threads of ADR-0003 (REQ-CORE-004) come with `c3c` diagnostics (REQ-PROJ-003).

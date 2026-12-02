@@ -9,12 +9,16 @@ import ccu::lsp, ccu::index;
 // Case files (test/protocol/cases/*.case), one directive per line:
 //   # comment                 ignored, as are blank lines
 //   requires c3c              skip the case when `c3c` is not on PATH
+//   env NAME=VALUE            set an environment variable for the server (any line of the case)
+//   stderr TEXT               after the server exits, its stderr must contain TEXT
 //   > {json}                  send the message (the runner adds Content-Length framing)
 //   < {json pattern}          wait up to TIMEOUT_MS for a message that `matches` the pattern;
 //                             other messages before it are skipped
 // `$ROOT` (the current directory), `$FIXTURES` ($ROOT/test/fixtures) and `$STDLIB` (CCU_STDLIB)
 // are expanded in both; after `file://` they are percent-encoded into a URI.
 // After the last line the runner sends shutdown and exit and expects exit code 0.
+// stdout must hold only LSP messages: a header line other than Content-Length or Content-Type
+// fails the case (REQ-OPS-002).
 // The server's stderr goes to build/protocol/<case>.stderr.
 //
 // Usage: ccu-protocol-test <server binary> <case file>...
@@ -40,6 +44,8 @@ struct Vars
 
 alias Inbox = UnboundedChannel{String};
 
+excuse NON_LSP_OUTPUT;
+
 struct Session
 {
 	Process proc;
@@ -47,6 +53,7 @@ struct Session
 	Inbox* inbox;   // bodies read from the server's stdout, heap
 	Thread reader;
 	String name;
+	fault stdout_error;   // set by the reader when stdout is not a clean LSP stream
 }
 
 fn int main(String[] args)
@@ -95,16 +102,30 @@ fn Outcome run_case(String server, String case_path, Vars* vars)
 		}
 	}
 
+	List{String} env_names;
+	env_names.tinit();
+	foreach (line : lines)
+	{
+		String l = line.trim();
+		if (!l.starts_with("env ")) continue;
+		String[] kv = l["env ".len..].trim().tsplit("=", max: 2);
+		if (kv.len != 2) return fail(name, "malformed `%s`", l);
+		env::set_var(kv[0], kv[1]);
+		env_names.push(kv[0]);
+	}
 	String log_path = string::tformat("%s/%s.stderr", LOG_DIR, name);
 	File? log = file::open(log_path, "w");
 	if (catch err = log) return fail(name, "cannot create %s: %s", log_path, err);
 	Process? proc = process::spawn({ server }, INHERIT_ENV, err: process::bind(libc::fileno(log.file)));
 	(void)log.close();
+	foreach (n : env_names) env::clear_var(n);
 	if (catch err = proc) return fail(name, "cannot start %s: %s", server, err);
 	Session s = { .proc = proc, .out = proc.stdout(), .inbox = channel::create_unbounded{String}(mem)!!, .name = name };
 	s.reader.create(&read_loop, &s)!!;
 	Outcome result = s.replay(lines, vars);
 	s.stop(result == PASS);
+	if (result == PASS && s.stdout_error) result = fail(name, "stdout: %s", s.stdout_error);
+	if (result == PASS) result = check_stderr(name, lines, log_path);
 	switch (result)
 	{
 		case PASS: io::printfn("PASS %s", name);
@@ -118,7 +139,7 @@ fn Outcome Session.replay(&self, String[] lines, Vars* vars)
 	foreach (i, raw : lines)
 	{
 		String line = raw.trim();
-		if (!line.len || line[0] == '#' || line == "requires c3c") continue;
+		if (!line.len || line[0] == '#' || line == "requires c3c" || line.starts_with("env ") || line.starts_with("stderr ")) continue;
 		if (line[0] != '>' && line[0] != '<') return fail(self.name, "line %d: expected `>`, `<`, `#` or `requires c3c`", i + 1);
 		String? text = expand(line[1..].trim(), vars);
 		if (catch text) return fail(self.name, "line %d: $STDLIB is used but CCU_STDLIB is not set", i + 1);
@@ -173,6 +194,7 @@ fn bool Session.expect(&self, Object* pattern, sz line)
 				continue;
 			}
 			why = err == thread::CHANNEL_CLOSED ? "the server closed stdout" : string::tformat("timed out after %d ms", TIMEOUT_MS);
+			if (self.stdout_error) why = string::tformat("stdout: %s", self.stdout_error);
 		}
 		else
 		{
@@ -219,8 +241,12 @@ fn int read_loop(void* arg)
 	{
 		while (true)
 		{
-			String? body = lsp::read_message(mem, &s.out);
-			if (catch body) return 0;
+			String? body = read_strict(mem, &s.out);
+			if (catch err = body)
+			{
+				if (err != io::EOF) s.stdout_error = err;
+				return 0;
+			}
 			if (catch s.inbox.push(body))
 			{
 				body.free(mem);
@@ -228,6 +254,50 @@ fn int read_loop(void* arg)
 			}
 		}
 	};
+}
+
+<*
+ Like lsp::read_message, but any header other than Content-Length and Content-Type is
+ NON_LSP_OUTPUT: the server wrote something else to stdout.
+*>
+fn String? read_strict(Allocator alloc, File* in)
+{
+	sz len = -1;
+	@pool()
+	{
+		while (true)
+		{
+			String line = io::treadline(in)!;
+			if (line.len == 0) break;
+			if (line.starts_with("Content-Type:")) continue;
+			if (!line.starts_with("Content-Length:")) return NON_LSP_OUTPUT~;
+			len = (sz)line["Content-Length:".len..].trim().to_long()!;
+		}
+	};
+	if (len < 0) return NON_LSP_OUTPUT~;
+	char[] body = alloc::alloc_array(alloc, char, len);
+	if (catch err = io::read_all(in, body))
+	{
+		alloc::free(alloc, body);
+		return err~;
+	}
+	return (String)body;
+}
+
+<*
+ Checks the `stderr TEXT` lines against the server's stderr log. Temp allocations: call inside @pool.
+*>
+fn Outcome check_stderr(String name, String[] lines, String log_path)
+{
+	String log = (String)file::load_temp(log_path) ?? "";
+	foreach (line : lines)
+	{
+		String l = line.trim();
+		if (!l.starts_with("stderr ")) continue;
+		String text = l["stderr ".len..].trim();
+		if (!log.contains(text)) return fail(name, "stderr does not contain `%s`; see %s", text, log_path);
+	}
+	return PASS;
 }
 
 <*

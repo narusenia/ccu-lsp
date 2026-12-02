@@ -1,0 +1,19 @@
+# A client without rootUri or workspaceFolders opens a single file (REQ-PROJ-001): the files next
+# to it are indexed, so definition, hover and completion reach shapes.c3; on save c3c compiles the file.
+requires c3c
+env CCU_LSP_LOG=debug
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"initializationOptions":{"stdlibPath":"$STDLIB"}}}
+< {"id":1,"result":{}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3","languageId":"c3","version":1,"text":"module sample;\nimport std::io, sample::shapes;\n\nfn void main()\n{\n\tCircle c = { .radius = 2 };\n\tdouble a = c.area();\n\tio::printfn(\"area %f\", a);\n}\n"}}}
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"position":{"line":5,"character":2}}}
+< {"id":2,"result":[{"uri":"file://$FIXTURES/sample/src/shapes.c3"}]}
+> {"jsonrpc":"2.0","id":3,"method":"textDocument/hover","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"position":{"line":6,"character":15}}}
+< {"id":3,"result":{"contents":{"kind":"markdown","value":"```c3\nfn double Circle.area(&self)\n```\n\nThe area of the circle.\n\n@return \"radius squared times pi\""}}}
+> {"jsonrpc":"2.0","method":"textDocument/didChange","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3","version":2},"contentChanges":[{"range":{"start":{"line":8,"character":0},"end":{"line":8,"character":0}},"text":"\tshapes::\n"}]}}
+> {"jsonrpc":"2.0","id":4,"method":"textDocument/completion","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"position":{"line":8,"character":9}}}
+< {"id":4,"result":{"items":[{"label":"Circle"}]}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/type_error/src/main.c3","languageId":"c3","version":1,"text":"module type_error;\n\nfn void main()\n{\n\tint x = \"text\";\n}\n"}}}
+> {"jsonrpc":"2.0","method":"textDocument/didSave","params":{"textDocument":{"uri":"file://$FIXTURES/type_error/src/main.c3"}}}
+< {"method":"textDocument/publishDiagnostics","params":{"uri":"file://$FIXTURES/type_error/src/main.c3","diagnostics":[{"range":{"start":{"line":4,"character":9}},"message":"You cannot cast 'String' to 'int'."}]}}
+stderr compile -C --lsp $FIXTURES/type_error/src/main.c3 exited with

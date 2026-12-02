@@ -175,3 +175,16 @@ fn Symbol[] symbols_named(String name)
 }
 
 fn sz source_count() => sources.len();
+
+<*
+ True when a file directly in `dir` was indexed from disk.
+*>
+fn bool has_disk_source_in(String dir)
+{
+	foreach (s : sources)
+	{
+		if (s.open || s.path.len <= dir.len + 1 || !s.path.starts_with(dir) || s.path[dir.len] != '/') continue;
+		if (!s.path[dir.len + 1..].contains("/")) return true;
+	}
+	return false;
+}

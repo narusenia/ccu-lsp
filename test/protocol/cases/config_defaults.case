@@ -1,0 +1,10 @@
+# Without initializationOptions every key has its default (REQ-OPS-001): c3cPath `c3c` finds the
+# standard library, diagnostics.onSave runs c3c on open, logLevel info logs indexing.
+requires c3c
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/type_error"}}
+< {"id":1,"result":{}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/type_error/src/main.c3","languageId":"c3","version":1,"text":"module type_error;\n\nfn void main()\n{\n\tint x = \"text\";\n}\n"}}}
+< {"method":"textDocument/publishDiagnostics","params":{"uri":"file://$FIXTURES/type_error/src/main.c3","diagnostics":[{"message":"You cannot cast 'String' to 'int'."}]}}
+stderr [info] indexed
+stderr standard library files from

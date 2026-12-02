@@ -1,0 +1,11 @@
+# An unknown key and a wrongly typed value log a warning (stderr and window/logMessage) and
+# initialization goes on with the other keys (REQ-OPS-001, REQ-OPS-002).
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/sample","initializationOptions":{"stdlibPath":"$STDLIB","bogus":1,"logLevel":3,"diagnostics":{"onSave":false}}}}
+< {"method":"window/logMessage","params":{"type":2,"message":"unknown configuration key 'bogus'"}}
+< {"id":1,"result":{"capabilities":{"hoverProvider":true}}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3","languageId":"c3","version":1,"text":"module sample;\nimport std::io, sample::shapes;\n\nfn void main()\n{\n\tCircle c = { .radius = 2 };\n\tdouble a = c.area();\n\tio::printfn(\"area %f\", a);\n}\n"}}}
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"position":{"line":7,"character":6}}}
+< {"id":2,"result":[{"uri":"file://$STDLIB/io/io.c3"}]}
+stderr [warn] unknown configuration key 'bogus'
+stderr [warn] configuration key 'logLevel' must be a string; ignored

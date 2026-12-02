@@ -3,6 +3,7 @@ import csq::index;
 
 fn void open_edit_close()
 {
+	index::init_documents();
 	defer index::free_documents();
 	index::open_document("file:///a.c3", 1, "fn void f() {}");
 	index::Document* d = index::get_document("file:///a.c3")!!;

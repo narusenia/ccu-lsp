@@ -7,7 +7,9 @@ struct Document
 	long version;
 }
 
-HashMap{String, Document} documents;
+HashMap{String, Document} documents;   // zero value would allocate from tmem: init_documents first
+
+fn void init_documents() => documents.init(mem);
 
 <*
  Opens a document, replacing it if already open. Copies `text`.
@@ -52,4 +54,5 @@ fn void free_documents()
 		doc.text.free(mem);
 	};
 	documents.free();
+	documents = {};
 }

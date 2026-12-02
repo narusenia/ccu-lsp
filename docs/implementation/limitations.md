@@ -20,14 +20,19 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 - Not resolved:
   - The module part of a qualified name (`io` in `io::printn`)
   - Parameters and locals inside lambdas, and statements nested in expressions
-  - Members of call results (`f().x`) and of generic receivers (`List{int}.x`): needs type inference (REQ-CORE-006, v0.2)
 - Unqualified names from modules that are not imported are not offered; qualified names are, even without an import
+
+## Type inference (REQ-CORE-006)
+
+- Not inferred: `foreach` variables without a written type, results of overloaded operators (`list[0]` on a `List`), function pointer calls, macro results without a written return type, `$typeof`
+- Receivers in broken statements are read from tokens: names, `.member`, calls, subscripts, groups, `!`/`!!` and string literals; casts and initializers are only inferred through a `var` initializer
+- A type alias of a pointer or array type (`alias PtrFoo = Foo*`) has no members
+- Interface methods are completed with the Function kind: they have no receiver type
 
 ## Completion (REQ-FEAT-001)
 
-- The cursor context is read from tokens, so broken statements work; member completion after `.` needs a plain name whose type is written (type name, typed local, parameter or global, `self`)
+- The cursor context is read from tokens, so broken statements work
 - Nothing is offered for:
-  - `f().`, `a[i].`, `a.b.` and element types of generic receivers: needs type inference (REQ-CORE-006, v0.2)
   - `Type::` type properties
   - `@param` names inside doc contracts
 - Declarations of `module m @private;` sections are still offered

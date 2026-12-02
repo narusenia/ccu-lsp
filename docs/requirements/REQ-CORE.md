@@ -136,7 +136,7 @@ Not supported:
 
 ### Acceptance criteria
 
-- [ ] Each supported case above has a test that completes the expected members
+- [x] Each supported case above has a test that completes the expected members (`inferred_members` in `test/unit/features/completion_test.c3`)
 
 ### Dependencies
 

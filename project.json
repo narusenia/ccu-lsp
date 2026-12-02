@@ -1,0 +1,11 @@
+{
+  "langrev": "1",
+  "version": "0.1.0",
+  "sources": [ "src/**" ],
+  "test-sources": [ "test/unit/**" ],
+  "output": "build",
+  "targets": {
+    "csq-lsp": { "type": "executable" }
+  },
+  "opt": "O0"
+}

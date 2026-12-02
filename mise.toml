@@ -20,3 +20,11 @@ run = "bash .agents/skills/c3/examples/check.sh"
 [tasks."skill:grade"]
 description = "Grade C3 skill eval solutions: mise run skill:grade <results-dir>"
 run = "bash .agents/skills/c3/evals/grade.sh"
+
+[tasks.build]
+description = "Build the csq-lsp binary into build/"
+run = "c3c build csq-lsp"
+
+[tasks.test]
+description = "Run unit tests"
+run = "c3c test"

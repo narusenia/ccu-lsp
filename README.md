@@ -19,6 +19,10 @@ A Language Server Protocol server for [C3](https://c3-lang.org), written in C3.
 | OS | macOS, Linux; Windows best effort |
 | Editor | Any LSP client; tested with Neovim |
 
+## Development
+
+Tools and tasks are managed with [mise](https://mise.jdx.dev): `mise install`, then `mise tasks` to list tasks.
+
 ## Documentation
 
 Start with [`docs/requirements/overview.md`](docs/requirements/overview.md). The plan is in [`docs/implementation/roadmap.md`](docs/implementation/roadmap.md), and the reasons behind each decision are in [`docs/adr/`](docs/adr).

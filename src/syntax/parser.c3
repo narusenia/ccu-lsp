@@ -4,7 +4,7 @@ import std::collections::list;
 <*
  Declaration-level parser, following c3c's src/compiler/parse_global.c.
  Bodies, initializers and default values are parsed by parse_stmt.c3 and parse_expr.c3;
- contracts, attribute arguments, array lengths and generic arguments are skipped
+ doc contracts by parse_doc.c3. Attribute arguments, array lengths and generic arguments are skipped
  by matching brackets and kept as spans.
  After an error the parser skips to the next declaration keyword at the start
  of a line (c3c's recover_top_level), so later declarations are kept.
@@ -1399,80 +1399,3 @@ fn bool Parser.attrdef_decl(&self, sz first, Doc* doc)
 	return self.expect_eos();
 }
 
-// --- Doc contracts
-
-<*
- Parses a doc contract. Contracts are lenient: each `@name` line is kept as text,
- and a line that starts with a string continues the previous one.
-*>
-fn Doc* Parser.doc(&self)
-{
-	Doc* doc = alloc::new(self.a, Doc);
-	sz first = self.i;
-	Span start = self.here();
-	doc.text = { start.start + 2, start.len - 2 };
-	self.advance();
-	while (!self.at(DOCS_END))
-	{
-		if (self.at(EOF))
-		{
-			self.error("The doc comment is missing its closing '*>'.");
-			break;
-		}
-		if (self.try_consume(DOCS_EOL)) continue;
-		if (!self.at(AT_IDENT))
-		{
-			self.error("Expected a directive starting with '@' here, like @param or @require.");
-			self.skip_doc_line();
-			continue;
-		}
-		String name = self.text();
-		sz line_first = self.i;
-		self.advance();
-		sz rest_first = self.i;
-		switch (name)
-		{
-			case "@param":
-				if (self.at(LBRACKET)) (void)self.skip_group();
-				DocParam p = { .name = self.at(DOCS_EOL) || self.at(DOCS_END) ? "" : self.text() };
-				self.skip_doc_line();
-				p.span = self.since(line_first);
-				@add(self.a, doc.params, p);
-			case "@require":
-				self.skip_doc_line();
-				@add(self.a, doc.requires, self.since(rest_first));
-			case "@ensure":
-				self.skip_doc_line();
-				@add(self.a, doc.ensures, self.since(rest_first));
-			case "@return":
-				self.skip_doc_line();
-				if (self.toks[rest_first].kind != QUESTION) doc.returns = self.since(rest_first);
-			case "@pure":
-				doc.pure = true;
-				self.skip_doc_line();
-			case "@deprecated":
-				doc.deprecated = true;
-				self.skip_doc_line();
-			default:
-				self.skip_doc_line();
-		}
-	}
-	self.advance();
-	doc.span = self.since(first);
-	return doc;
-}
-
-<*
- Skips to the end of the contract line; a following line that starts with a string continues it.
-*>
-fn void Parser.skip_doc_line(&self)
-{
-	while (true)
-	{
-		while (!self.at(DOCS_EOL) && !self.at(DOCS_END) && !self.at(EOF)) self.advance();
-		if (!self.at(DOCS_EOL)) return;
-		TokenKind next = self.peek();
-		if (next != STRING && next != COLON) return;
-		self.advance();
-	}
-}

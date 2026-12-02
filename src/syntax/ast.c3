@@ -65,23 +65,53 @@ struct Attr
 	Span args;      // the parenthesized arguments, len 0 if none
 }
 
+<*
+ The `[in]`, `[&inout]` etc. of a `@param`.
+*>
+enum ParamModifier : char
+{
+	NONE,
+	IN,
+	OUT,
+	INOUT,
+	OWN,
+	INIT,
+	DROP,
+}
+
 struct DocParam
 {
-	String name;
-	Span span;      // the whole @param line(s)
+	String name;              // "" for `...`
+	Span span;                // the whole @param line(s)
+	Span name_span;
+	Span description;         // the string(s), len 0 if none
+	ParamModifier modifier;
+	bool by_ref;              // `[&in]`
 }
 
 <*
- A doc contract. Contract expressions are kept as source ranges.
+ A `@require` or `@ensure` line.
+*>
+struct DocContract
+{
+	Span span;                // the text after the directive
+	List{Expr*} exprs;        // `return` in @ensure is an IDENT
+	Span message;             // the string(s) after ':', len 0 if none
+	String param;             // `x` of `@require [x] ...`, or ""
+}
+
+<*
+ A doc contract. Lines that fail to parse keep their spans.
 *>
 struct Doc
 {
 	Span span;
 	Span text;                // the description before the first @ line
 	List{DocParam} params;
-	List{Span} requires;      // the text after @require
-	List{Span} ensures;
+	List{DocContract} requires;
+	List{DocContract} ensures;
 	Span returns;             // the text after @return, len 0 if none
+	List{Expr*} faults;       // the faults of `@return? A, B`
 	bool pure;
 	bool deprecated;
 }

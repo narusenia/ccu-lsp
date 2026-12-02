@@ -37,7 +37,7 @@ fn String hover_markdown(syntax::Ast* ast, syntax::Decl* d)
 	}
 	bool first = true;
 	foreach (p : doc.params) contract_line(&md, &first, "", ast.text(p.span));
-	foreach (r : doc.requires) contract_line(&md, &first, "@require ", ast.text(r));
+	foreach (r : doc.requires) contract_line(&md, &first, "@require ", ast.text(r.span));
 	if (doc.returns.len) contract_line(&md, &first, "@return ", ast.text(doc.returns));
 	return md.str_view();
 }

@@ -1,5 +1,5 @@
 module csq::lsp;
-import std::io, std::os::env;
+import std::io, std::os::env, std::collections::object;
 
 enum LogLevel
 {
@@ -13,6 +13,7 @@ const String[] LEVEL_NAMES = { "error", "warn", "info", "debug" };
 
 LogLevel log_level = INFO;
 bool log_level_from_env;
+OutStream log_client;            // set once initialize arrives; warn and error also go here
 
 fn LogLevel? parse_log_level(String name)
 {
@@ -60,6 +61,15 @@ fn void log(LogLevel level, String fmt, args...)
 	if (!log_enabled(level)) return;
 	@pool()
 	{
-		io::eprintfn("[%s] %s", LEVEL_NAMES[level.ordinal], string::tformat(fmt, ...args));
+		String text = string::tformat(fmt, ...args);
+		io::eprintfn("[%s] %s", LEVEL_NAMES[level.ordinal], text);
+		if (!log_client || level > WARN) return;
+		Object* params = object::new_obj(tmem);
+		params.set("type", level == ERROR ? 1 : 2);   // MessageType.Error / Warning
+		params.set("message", text);
+		if (catch err = notify(log_client, "window/logMessage", params))
+		{
+			io::eprintfn("[error] window/logMessage failed: %s", err);
+		}
 	};
 }

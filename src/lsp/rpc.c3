@@ -1,5 +1,5 @@
 module csq::lsp;
-import std::io;
+import std::io, std::encoding::json, std::collections::object;
 
 excuse MISSING_CONTENT_LENGTH, BAD_CONTENT_LENGTH;
 
@@ -48,4 +48,28 @@ fn void? write_message(OutStream out, String body)
 		io::write_all(out, string::tformat("Content-Length: %d\r\n\r\n", body.len))!;
 	};
 	io::write_all(out, body)!;
+}
+
+<*
+ Serializes a JSON object and writes it as one message, flushing if the stream supports it.
+*>
+fn void? send(OutStream out, Object* msg)
+{
+	@pool()
+	{
+		write_message(out, json::marshal_try(tmem, msg)!)!;
+	};
+	if (&out.flush) out.flush()!;
+}
+
+<*
+ Sends a notification. Temp allocations: call inside @pool.
+*>
+fn void? notify(OutStream out, String method, Object* params)
+{
+	Object* msg = object::new_obj(tmem);
+	msg.set("jsonrpc", "2.0");
+	msg.set("method", method);
+	msg.set("params", params);
+	send(out, msg)!;
 }

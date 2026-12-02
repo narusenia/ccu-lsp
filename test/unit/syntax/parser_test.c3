@@ -1,5 +1,5 @@
 module ccu::syntax::parser_test;
-import std::io, ccu::syntax;
+import std::io, std::collections::list, ccu::syntax;
 
 <*
  "KIND name" per top-level declaration, then "! message @offset" per error.
@@ -163,6 +163,103 @@ fn int add(int a, int b) => a + b;`, &ast);
 	test::eq(ast.text(doc.returns), `"The sum"`);
 	test::eq(doc.pure, true);
 	test::eq(f.span.start, 0u);
+}
+
+fn String dump_exprs(syntax::Ast* ast, List{syntax::Expr*} list)
+{
+	DString s;
+	s.tinit();
+	foreach (i, e : list)
+	{
+		if (i) s.append(' ');
+		dump_expr(&s, ast, e);
+	}
+	return s.str_view();
+}
+
+fn void doc_contract_expressions() @test => @pool()
+{
+	syntax::Ast* ast;
+	syntax::Decl* f = first_decl(`<*
+ @param [&inout] list : "The list"
+ @param [out] $Type
+ @param #expr
+   : "An expression"
+ @param ...
+ @require list.len > 0, $defined(#expr) : "first"
+   "second"
+ @require [list] list != null
+ @ensure return > 0, return < list.len
+ @return? NOT_FOUND, io::EOF : "maybe"
+*>
+macro int f(list, $Type, #expr, ...) => 0;`, &ast);
+	defer ast.free();
+	syntax::Doc* doc = f.doc;
+	test::eq(doc.params.len(), 4);
+	test::eq(doc.params[0].name, "list");
+	test::eq(doc.params[0].modifier, syntax::ParamModifier.INOUT);
+	test::eq(doc.params[0].by_ref, true);
+	test::eq(ast.text(doc.params[0].description), `"The list"`);
+	test::eq(doc.params[1].name, "$Type");
+	test::eq(doc.params[1].modifier, syntax::ParamModifier.OUT);
+	test::eq(doc.params[1].by_ref, false);
+	test::eq(doc.params[2].name, "#expr");
+	test::eq(ast.text(doc.params[2].name_span), "#expr");
+	test::eq(ast.text(doc.params[2].description), `"An expression"`);
+	test::eq(doc.params[3].name, "");
+	test::eq(doc.params[3].modifier, syntax::ParamModifier.NONE);
+
+	test::eq(doc.requires.len(), 2);
+	test::eq(dump_exprs(ast, doc.requires[0].exprs), "(> (ACCESS list len) 0) ($defined #expr)");
+	test::eq(ast.text(doc.requires[0].message), "\"first\"\n   \"second\"");
+	test::eq(doc.requires[1].param, "list");
+	test::eq(dump_exprs(ast, doc.requires[1].exprs), "(!= list null)");
+	test::eq(doc.requires[1].message.len, 0u);
+	test::eq(dump_exprs(ast, doc.ensures[0].exprs), "(> return 0) (< return (ACCESS list len))");
+	test::eq(doc.ensures[0].exprs[0].left.kind, syntax::ExprKind.IDENT);
+	test::eq(dump_exprs(ast, doc.faults), "NOT_FOUND io::EOF");
+	test::eq(doc.returns.len, 0u);
+}
+
+fn void doc_contract_errors() @test => @pool()
+{
+	// Each broken line is reported once; the other lines and the function are kept.
+	String src = `<*
+ @param [foo] a
+ @param X
+ @param b "no colon"
+ @require a > : "x"
+ @require a "no colon"
+ @ensure int x
+ @return? A "x"
+ @return "one"
+ @return "two"
+ @pure
+ @pure
+ @custom bar
+ @require a > 0
+*>
+fn void ok(int a, int b) {}`;
+	test::eq(outline(src), "FUNC ok"
+		" ! 'in', 'out', 'inout', 'init', 'drop' or 'own' was expected. @12"
+		" ! This is not a valid parameter name. @27"
+		" ! Expected a ':' before the description. @37"
+		" ! An expression was expected. @64"
+		" ! Expected a ':' before the description. @80"
+		" ! This looks like a declaration, which isn't allowed here. @107"
+		" ! You need to use ':' before the description. @120"
+		" ! Only one `@return` directive is allowed per contract. @148"
+		" ! Multiple '@pure' declarations, please remove one. @162"
+		" ! Expected a string description for the custom contract '@custom'. @177");
+	syntax::Ast* ast = syntax::parse(src);
+	defer ast.free();
+	syntax::Doc* doc = ast.decls[0].doc;
+	test::eq(doc.params.len(), 3);
+	test::eq(doc.requires.len(), 3);
+	test::eq(dump_exprs(ast, doc.requires[2].exprs), "(> a 0)");
+	test::eq(ast.text(doc.returns), `"one"`);
+	// A lambda body runs past the contract end; the parser comes back to the line end.
+	test::eq(outline("<*\n @require fn void() {\n*>\nfn void g() {}"), "FUNC g ! Unexpected '<EOL>' found when expecting a statement. @24");
 }
 
 fn void recovers_at_the_next_declaration() @test => @pool()

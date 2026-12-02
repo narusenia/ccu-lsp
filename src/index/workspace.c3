@@ -95,6 +95,10 @@ fn void remove_symbols(Source* s) @private
 		{
 			if (list.get(i - 1).source == s) list.remove_at(i - 1);
 		}
+		// Drop names no longer declared: names typed during edits would pile up (REQ-CORE-005).
+		if (list.len()) continue;
+		list.free();
+		symbols.remove(d.name);
 	}
 }
 

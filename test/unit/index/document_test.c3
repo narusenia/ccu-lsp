@@ -23,3 +23,16 @@ fn void open_edit_close()
 	b.edit(0, 0, "x");
 	test::eq(b.text, "x");
 }
+
+fn void renamed_declaration_leaves_no_name()
+{
+	index::init_documents();
+	defer index::free_documents();
+	index::open_document("file:///a.c3", 1, "fn void old_name() {}");
+	test::eq(index::symbols_named("old_name").len, 1);
+	index::Document* d = index::get_document("file:///a.c3")!!;
+	d.edit(8, 16, "new_name");
+	d.reparse();
+	test::eq(index::symbols_named("new_name").len, 1);
+	test::@check(!index::symbols.has_key("old_name"), "the old name stays in the index");
+}

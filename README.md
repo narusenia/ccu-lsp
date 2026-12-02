@@ -2,7 +2,7 @@
 
 A Language Server Protocol server for [C3](https://c3-lang.org), written in C3. The name reads "C cubed".
 
-**Status: v0.1 in progress.** Syntax diagnostics, document symbols, go to definition, hover and completion work; `c3c` diagnostics and release binaries are next. Known gaps are listed in [`docs/implementation/limitations.md`](docs/implementation/limitations.md).
+**Status: v0.1 in progress.** See [Features](#features); known gaps are listed in [`docs/implementation/limitations.md`](docs/implementation/limitations.md).
 
 [![AI Slop](https://narusenia.github.io/ai-slop-badge/badges/ai-slop-mini-clean.svg)](https://narusenia.github.io/ai-slop-badge/)
 
@@ -20,6 +20,21 @@ A Language Server Protocol server for [C3](https://c3-lang.org), written in C3. 
 | C3 | c3c 0.8.x |
 | OS | macOS, Linux; Windows best effort |
 | Editor | Any LSP client; tested with Neovim |
+
+## Features
+
+| Feature | Status |
+|---|---|
+| Syntax errors from the own parser, on every change | Works |
+| `c3c` diagnostics on save | Planned (v0.1) |
+| Document symbols | Works |
+| Go to definition | Works: locals, module, imports, `path::name`, members of written types |
+| Hover: signature and doc contract | Works |
+| Completion: scope, keywords, modules, `path::`, members of written types | Works |
+| Member completion through type inference | Planned (v0.2) |
+| References, rename, semantic tokens, inlay hints, folding | Planned (v0.3) |
+
+The project's sources (`sources` in `project.json`, or every `.c3` file under the root) and the standard library are indexed at startup.
 
 ## Install
 
@@ -45,11 +60,31 @@ vim.lsp.config("ccu_lsp", {
 vim.lsp.enable("ccu_lsp")
 ```
 
-The standard library is found through `c3c --version` when `c3c` is on `PATH`; set `stdlibPath` otherwise. Logs go to stderr (`:LspLog`); `CCU_LSP_LOG=debug` raises the level.
+## Configuration
+
+Keys of `initializationOptions` (`init_options` in Neovim). Changes take effect when the server restarts.
+
+| Key | Default | Purpose |
+|---|---|---|
+| `c3cPath` | `c3c` on `PATH` | The `c3c` executable |
+| `stdlibPath` | `<Installed directory>/lib/std` from `c3c --version` | Standard library location |
+| `diagnostics.onSave` | `true` | Run `c3c` diagnostics on open and save (not implemented yet) |
+| `logLevel` | `"info"` | `error`, `warn`, `info` or `debug` |
+
+Logs go to stderr (`:LspLog` in Neovim); warnings and errors are also sent to the editor. The `CCU_LSP_LOG` environment variable overrides `logLevel` and also applies before `initialize`.
 
 ## Development
 
 Tools and tasks are managed with [mise](https://mise.jdx.dev): `mise install`, then `mise tasks` to list tasks.
+
+| Task | Does |
+|---|---|
+| `mise run build` | Builds `build/ccu-lsp` |
+| `mise run test` | Runs the unit tests (leak-checked), including parsing every standard library file |
+| `mise run install` | Builds and copies the binary to `~/.local/bin` |
+| `mise run skill:check` | Compiles every example of the C3 agent skill |
+
+Agents working on this repository start at [`AGENTS.md`](AGENTS.md).
 
 ## Documentation
 

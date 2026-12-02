@@ -26,5 +26,5 @@ description = "Build the csq-lsp binary into build/"
 run = "c3c build csq-lsp"
 
 [tasks.test]
-description = "Run unit tests"
-run = "c3c test"
+description = "Run unit tests; CSQ_STDLIB points the stdlib parse test at the pinned c3c's standard library"
+run = 'CSQ_STDLIB="$(dirname "$(command -v c3c)")/lib/std" c3c test'

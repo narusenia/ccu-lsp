@@ -65,11 +65,13 @@ Tasks in `.agents/skills/c3/evals/`: the seven basic ones (line count, a generic
 
 The main metric is the first-try pass rate. Agents may iterate with `c3c`, so the final result alone does not separate the two conditions (round 1: 7/7 in both). Before compiling anything, an agent saves its first draft (`main.first.c3`, or `first/` for the project task); the grader builds the first draft and the final solution. Failures feed back into the skill and rules for one or two rounds.
 
+Round 2 (10 tasks, one subagent per task and condition): first try 8/10 with the skill, 5/10 without; final 10/10 in both. The two first-draft failures with the skill (`Type.kindof`, implicit widening of an arithmetic result) and a `HashMap.keys` leak seen in both conditions were fed back into the skill and rules.
+
 ### Acceptance criteria
 
-- [ ] The first-try pass rate with the skill is higher than without it
-- [ ] Every final solution passes in both conditions
-- [ ] Tasks and the grading script are committed
+- [x] The first-try pass rate with the skill is higher than without it
+- [x] Every final solution passes in both conditions
+- [x] Tasks and the grading script are committed
 
 ### Dependencies
 

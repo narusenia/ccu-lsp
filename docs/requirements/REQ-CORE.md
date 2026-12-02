@@ -100,7 +100,7 @@ Each document owns an arena holding its tokens, AST and symbols; a re-parse buil
 
 ### Acceptance criteria
 
-- [ ] Memory stays flat over a long editing session (no growth per edit)
+- [x] Memory stays flat over a long editing session (no growth per edit)
 - [x] Tests run with a tracking allocator and report zero leaks
 
 ### Dependencies

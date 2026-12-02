@@ -14,6 +14,7 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 ## Index and name resolution (REQ-PROJ-001, REQ-FEAT-001)
 
 - The standard library and workspace are indexed synchronously before the `initialize` response (about 0.2-0.3 s for the standard library, plus `c3c --version`); the reader and diagnostics threads of ADR-0003 are in place, but indexing still blocks the first responses
+- Without a workspace root, opening a file indexes its directory (not recursively) synchronously, once per directory; a directory with many `.c3` files delays that first response
 - Only the first entry of `workspaceFolders` is used; Windows paths are not supported
 - The name under the cursor is taken from tokens, not from the AST
 - Not resolved:
@@ -35,6 +36,7 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 
 ## Tests
 
+- `mise run check:memory` (2000 edits, REQ-CORE-005) is run by hand, not by `mise run test` or CI; it needs `python3` and measures the malloc heap on macOS, RSS elsewhere
 - The protocol case `cancel.case` relies on requests queuing up while `initialize` indexes the standard library synchronously; revisit it when indexing moves off the `initialize` path
 - The protocol runner does not escape placeholder values for JSON: paths containing `"` or `\` break the cases
 

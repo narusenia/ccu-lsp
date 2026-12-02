@@ -10,14 +10,14 @@
 
 ### Description
 
-When the workspace root has a `project.json`, index every file matched by its `sources` (`dir/**`, `dir/*`, `dir/*.c3`, a directory or a file). Without one, index the `.c3` and `.c3i` files under the workspace root.
+When the workspace root has a `project.json`, index every file matched by its `sources` (`dir/**`, `dir/*`, `dir/*.c3`, a directory or a file). Without one, index the `.c3` and `.c3i` files under the workspace root. When the client sends no workspace root, index the `.c3` and `.c3i` files next to each opened file (not recursively).
 
 Code under target-dependent `$if` branches is indexed for every branch; duplicate definitions are allowed.
 
 ### Acceptance criteria
 
 - [x] Symbols from all project sources are available after initialization
-- [ ] A single file without `project.json` works
+- [x] A single file without `project.json` works
 
 ### Dependencies
 

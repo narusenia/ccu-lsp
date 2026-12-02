@@ -25,9 +25,9 @@ Dotted keys are nested objects: `diagnostics.onSave` is written as `{"diagnostic
 
 ### Acceptance criteria
 
-- [ ] Every key works with its default when `initializationOptions` is absent
-- [ ] A set key overrides its default
-- [ ] An unknown key or a wrongly typed value logs a warning and does not stop initialization
+- [x] Every key works with its default when `initializationOptions` is absent
+- [x] A set key overrides its default
+- [x] An unknown key or a wrongly typed value logs a warning and does not stop initialization
 
 ### Dependencies
 
@@ -50,9 +50,9 @@ Dotted keys are nested objects: `diagnostics.onSave` is written as `{"diagnostic
 
 ### Acceptance criteria
 
-- [ ] Nothing other than LSP messages appears on stdout at any level
-- [ ] `CCU_LSP_LOG=debug` logs messages received before `initialize`
-- [ ] A missing `c3c` produces a `window/logMessage` warning
+- [x] Nothing other than LSP messages appears on stdout at any level
+- [x] `CCU_LSP_LOG=debug` logs messages received before `initialize`
+- [x] A missing `c3c` produces a `window/logMessage` warning
 
 ### Dependencies
 

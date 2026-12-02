@@ -1,0 +1,7 @@
+# $/cancelRequest for a request still queued answers RequestCancelled. initialize indexes the
+# standard library synchronously, so requests 2 and the cancellation queue up behind it.
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/sample","initializationOptions":{"stdlibPath":"$STDLIB","diagnostics":{"onSave":false}}}}
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/documentSymbol","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"}}}
+> {"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":2}}
+< {"id":1,"result":{}}
+< {"id":2,"error":{"code":-32800}}

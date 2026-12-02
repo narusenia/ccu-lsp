@@ -1,0 +1,9 @@
+{
+  "langrev": "1",
+  "version": "0.1.0",
+  "sources": [ "src/**" ],
+  "output": "build",
+  "targets": {
+    "type_error": { "type": "executable" }
+  }
+}

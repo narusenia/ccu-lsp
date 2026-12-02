@@ -1,0 +1,10 @@
+# With diagnostics.onSave, c3c type errors are published on open and again on save.
+# test/fixtures/type_error holds the error on disk, so nothing is written.
+requires c3c
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/type_error","initializationOptions":{"stdlibPath":"$STDLIB","diagnostics":{"onSave":true}}}}
+< {"id":1,"result":{}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/type_error/src/main.c3","languageId":"c3","version":1,"text":"module type_error;\n\nfn void main()\n{\n\tint x = \"text\";\n}\n"}}}
+< {"method":"textDocument/publishDiagnostics","params":{"uri":"file://$FIXTURES/type_error/src/main.c3","diagnostics":[{"range":{"start":{"line":4,"character":9}},"message":"You cannot cast 'String' to 'int'."}]}}
+> {"jsonrpc":"2.0","method":"textDocument/didSave","params":{"textDocument":{"uri":"file://$FIXTURES/type_error/src/main.c3"}}}
+< {"method":"textDocument/publishDiagnostics","params":{"uri":"file://$FIXTURES/type_error/src/main.c3","diagnostics":[{"range":{"start":{"line":4,"character":9}},"message":"You cannot cast 'String' to 'int'."}]}}

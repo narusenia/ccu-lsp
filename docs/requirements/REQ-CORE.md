@@ -16,7 +16,7 @@ A hand-written recursive descent parser for c3c 0.8.x syntax. It must keep produ
 
 - [x] Every file of the bundled standard library parses with zero syntax errors (run as a regression test)
 - [x] Recovery synchronizes on statement and declaration boundaries (`;`, `}`, `fn`, `struct`, ...) and keeps the declarations after a broken one
-- [ ] Doc contracts (`<* ... *>`) are parsed, including `@param`, `@return`, `@require`, `@ensure`
+- [x] Doc contracts (`<* ... *>`) are parsed, including `@param`, `@return`, `@require`, `@ensure`
 - [x] Compile-time constructs (`$if`, `$for`, `$switch`), macros and generics (`{}`) are parsed; their expansion is not required
 
 ### Dependencies

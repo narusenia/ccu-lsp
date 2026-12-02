@@ -12,6 +12,8 @@ enum Color { RED, GREEN }
 fn int Point.len(&self) => self.x;
 module app::util::deep;
 fn void nested() {}
+fn void secret() @private {}
+fn void mine() @local {}
 module other;
 fn void hidden() {}
 `;
@@ -139,6 +141,13 @@ fn void qualified_names() @test
 
 		r = in_body("app::util::deep::|");
 		test::eq(kind(r, "nested"), 3);
+		test::eq(item(r, "secret"), null);                  // @private of another module
+		test::eq(item(r, "mine"), null);                    // @local of another file
+		r = complete("module app::util::deep;\nfn void f() { | }\n");
+		test::eq(kind(r, "secret"), 3);                     // @private of the same module
+		test::eq(item(r, "mine"), null);                    // still another file
+		r = complete("module m;\nfn void here() @local {}\nfn void f() { he| }\n");
+		test::eq(kind(r, "here"), 3);                       // @local of the same file
 		r = in_body("app::|");
 		test::eq(kind(r, "util"), 9);
 		r = in_body("other::|");                            // not imported, but qualified

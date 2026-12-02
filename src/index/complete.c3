@@ -229,6 +229,20 @@ enum GlobalFilter : char @private
 }
 
 <*
+ False for `@private` declarations of other modules and `@local` ones of other files.
+ shortcut: `module m @private;` sections are not tracked, their declarations stay offered.
+*>
+fn bool visible(Context* c, Symbol* s) @private
+{
+	switch (s.decl.visibility)
+	{
+		case PRIVATE: return s.mod == c.mod;
+		case LOCAL: return s.source.ast == c.ast;
+		default: return true;
+	}
+}
+
+<*
  The top-level non-method declarations whose module passes `filter`.
 *>
 fn void add_globals(Completion* out, Context* c, GlobalFilter filter, String path = "") @private
@@ -240,7 +254,7 @@ fn void add_globals(Completion* out, Context* c, GlobalFilter filter, String pat
 		{
 			foreach (s : list)
 			{
-				if (s.decl.parent.span.len) continue;
+				if (s.decl.parent.span.len || !visible(c, &s)) continue;
 				bool ok;
 				switch (filter)
 				{

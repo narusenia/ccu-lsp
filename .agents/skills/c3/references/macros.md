@@ -10,7 +10,7 @@ Examples: `examples/macros/`. Wrong-habit errors: `examples/errors/macro_*.c3`.
 - No `sizeof`, `typeof`, `static_assert`, `constexpr`, `comptime`, `name!(...)` calls, `#[attr]`, `__attribute__`.
 - No macro overloading by arity ("would shadow a previous declaration"). Use default args, `a = ...` optional args, or raw vaargs `...`.
 - No top-level `$if` and no global `$`-variables. Top level uses `@feat` / `@if` / `const`.
-- Removed in 0.8.0 (do not write): `$sizeof`, `$alignof`, `$nameof`, `$qnameof`, `$extnameof`, `$offsetof`, `$kindof`, `$vacount`, `$vatype`, `$vaconst`, `$vaexpr`, `$vasplat`, `$typeof`/`$typefrom` (now `$Typeof`/`$Typefrom`), `Type.sizeof`/`Type.typeid`/`.nameof` (now `Type::size`, `Type::typeid`, `Type::name`).
+- Removed in 0.8.0 (do not write): `$sizeof`, `$alignof`, `$nameof`, `$qnameof`, `$extnameof`, `$offsetof`, `$kindof`, `$vacount`, `$vatype`, `$vaconst`, `$vaexpr`, `$vasplat`, `$typeof`/`$typefrom` (now `$Typeof`/`$Typefrom`), `Type.sizeof`/`Type.typeid`/`.nameof`/`.kindof` (now `Type::size`, `Type::typeid`, `Type::name`, `Type::kind`).
 
 ## `macro` vs `fn`
 

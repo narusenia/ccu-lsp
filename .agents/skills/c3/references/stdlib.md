@@ -79,6 +79,7 @@ int zed = ages.get("zed") ?? 0;
 - HashMap: `fn HashMap* HashMap.init(&self, Allocator allocator, sz capacity = ..., float load_factor = ...)`, `fn bool HashMap.set(&map, Key key, Value value)`, `fn Value? HashMap.get(&map, Key key)` (also `map[key]`, optional), `has_key`, `remove`, `len`, `keys(alloc)`/`tkeys()`, `values(alloc)`/`tvalues()`, `free()`.
 - Iterate: `foreach (i, x : list)`, `foreach (&x : list)` by reference; maps: `foreach (e : map.iter())` (`e.key`, `e.value`), `map.@each(; Key k, Value v) { ... };`, `foreach (k : map.tkeys())`.
 - Ownership: String keys are copied into the map's allocator; values are not. `free()` releases the container only, not heap objects you stored.
+- `keys(alloc)` copies each String key again: free every key and then the array (`foreach (k : keys) k.free(mem); free(keys);`), or use `tkeys()` inside `@pool`.
 - Others: `OrderedMap` (was `LinkedHashMap`), `HashSet`, `Deque`, `PriorityQueue`, `LinkedList`, `FixedList`.
 
 ## std::io::file and std::io::path

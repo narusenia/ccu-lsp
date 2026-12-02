@@ -31,3 +31,17 @@ fn void requests_before_initialize_fail() @test
 	test::eq(code, 1);
 	test::@check(w.str_view().contains(`"code":-32002`));
 }
+
+fn void negotiates_utf8_and_incremental_sync() @test
+{
+	ByteWriter w;
+	String init = `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"general":{"positionEncodings":["utf-16","utf-8"]}}}}`;
+	@pool()
+	{
+		run(string::tformat("Content-Length: %d\r\n\r\n%s", init.len, init), &w);
+		test::@check(w.str_view().contains(`"positionEncoding":"utf-8"`));
+		test::@check(w.str_view().contains(`"change":2`));
+	};
+	test::@check(!lsp::position_utf16);
+	lsp::position_utf16 = true;
+}

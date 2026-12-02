@@ -1,10 +1,15 @@
 module csq::lsp;
-import std::io, std::encoding::json, std::collections::object, std::time;
+import std::io, std::encoding::json, std::collections::object, std::collections::map, std::time;
 
 const int PARSE_ERROR = -32700;
 const int INVALID_REQUEST = -32600;
 const int METHOD_NOT_FOUND = -32601;
 const int SERVER_NOT_INITIALIZED = -32002;
+
+<*
+ Handles a notification. Runs inside @pool; params may be null.
+*>
+alias NotifyFn = fn void(Object* params);
 
 struct Server
 {
@@ -13,6 +18,7 @@ struct Server
 	Config config;
 	bool initialized;
 	bool shutdown;
+	HashMap{String, NotifyFn} notifications;   // registered by main; lsp depends on no other module
 }
 
 <*
@@ -23,6 +29,7 @@ struct Server
 fn int Server.run(&self)
 {
 	defer if (self.initialized) self.config.free(mem);
+	defer self.notifications.free();
 	while (true)
 	{
 		String? body = read_message(mem, self.in);
@@ -109,13 +116,12 @@ fn void Server.handle_notification(&self, String method, Object* params)
 {
 	// Before initialize, notifications other than exit are dropped (LSP spec).
 	if (!self.initialized) return;
-	switch (method)
+	if (try handler = self.notifications.get(method))
 	{
-		case "initialized":
-			break;
-		default:
-			log(DEBUG, "ignored notification %s", method);
+		handler(params);
+		return;
 	}
+	if (method != "initialized") log(DEBUG, "ignored notification %s", method);
 }
 
 fn Object* Server.initialize(&self, Object* params)
@@ -126,12 +132,31 @@ fn Object* Server.initialize(&self, Object* params)
 	log_set_level(self.config.log_level);
 	self.initialized = true;
 
+	position_utf16 = !client_offers_utf8(params);
 	Object* result = object::new_obj(tmem);
-	result.set("capabilities", object::new_obj(tmem));
+	Object* caps = result.set("capabilities", object::new_obj(tmem));
+	caps.set("positionEncoding", position_utf16 ? "utf-16" : "utf-8");
+	Object* sync = caps.set("textDocumentSync", object::new_obj(tmem));
+	sync.set("openClose", true);
+	sync.set("change", 2);   // TextDocumentSyncKind.Incremental (REQ-CORE-002)
 	Object* info = result.set("serverInfo", object::new_obj(tmem));
 	info.set("name", "csq-lsp");
 	info.set("version", "0.1.0");
 	return result;
+}
+
+fn bool client_offers_utf8(Object* params) @private
+{
+	if (!params) return false;
+	Object* caps = params.get("capabilities") ?? null;
+	Object* general = caps ? caps.get("general") ?? null : null;
+	Object* encodings = general ? general.get("positionEncodings") ?? null : null;
+	if (!encodings || !encodings.is_array()) return false;
+	for (sz i = 0; i < encodings.get_len(); i++)
+	{
+		if (try e = encodings.get_string_at(i) && e == "utf-8") return true;
+	}
+	return false;
 }
 
 fn void Server.reply(&self, Object* id, Object* result)

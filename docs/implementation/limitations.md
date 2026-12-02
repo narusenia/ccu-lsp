@@ -13,7 +13,7 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 
 ## Index and name resolution (REQ-PROJ-001, REQ-FEAT-001)
 
-- The standard library and workspace are indexed synchronously before the `initialize` response (about 0.2-0.3 s for the standard library); the threads of ADR-0003 come with REQ-PROJ-003
+- The standard library and workspace are indexed synchronously before the `initialize` response (about 0.2-0.3 s for the standard library, plus `c3c --version`); the reader and diagnostics threads of ADR-0003 are in place, but indexing still blocks the first responses
 - Only the first entry of `workspaceFolders` is used; Windows paths are not supported
 - The name under the cursor is taken from tokens, not from the AST
 - Not resolved:
@@ -35,4 +35,9 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 
 ## Diagnostics
 
-- Only the own parser's syntax errors are published; `c3c` diagnostics on save (REQ-PROJ-003) are not implemented
+- `c3c` checks the saved files only (ADR-0002); its results arrive after the run and replace the own syntax errors of that file even if the buffer was edited meanwhile, until the next change
+- `c3c` reports resolved paths, so a file opened through a symlink (for example under `/tmp` on macOS) gets its compiler diagnostics under a different URI
+- Without `project.json`, only the opened file is compiled, so its imports of other project files do not resolve; with it, `c3c build` checks the default target only
+- `c3c` gives no length: a diagnostic covers the identifier at its position, or one character
+- Killing a run stops `c3c` itself; a wrapper script's children keep the output open until they exit
+- Windows is not supported (process termination, paths)

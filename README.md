@@ -26,7 +26,7 @@ A Language Server Protocol server for [C3](https://c3-lang.org), written in C3. 
 | Feature | Status |
 |---|---|
 | Syntax errors from the own parser, on every change | Works |
-| `c3c` diagnostics on save | Planned (v0.1) |
+| `c3c` diagnostics on open and save | Works (saved files only; one type error per run) |
 | Document symbols | Works |
 | Go to definition | Works: locals, module, imports, `path::name`, members of written types |
 | Hover: signature and doc contract | Works |
@@ -68,7 +68,7 @@ Keys of `initializationOptions` (`init_options` in Neovim). Changes take effect 
 |---|---|---|
 | `c3cPath` | `c3c` on `PATH` | The `c3c` executable |
 | `stdlibPath` | `<Installed directory>/lib/std` from `c3c --version` | Standard library location |
-| `diagnostics.onSave` | `true` | Run `c3c` diagnostics on open and save (not implemented yet) |
+| `diagnostics.onSave` | `true` | Run `c3c` diagnostics on open and save |
 | `logLevel` | `"info"` | `error`, `warn`, `info` or `debug` |
 
 Logs go to stderr (`:LspLog` in Neovim); warnings and errors are also sent to the editor. The `CCU_LSP_LOG` environment variable overrides `logLevel` and also applies before `initialize`.

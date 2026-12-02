@@ -56,7 +56,7 @@ Find the standard library from the `Installed directory` line of `c3c --version`
 
 On `didOpen` and `didSave`, run `c3c` with `-C --lsp` (`build` with `project.json`, `compile` with the file set otherwise) and parse its `LSPERR|severity|"path"|line|col|"message"` lines (ADR-0002). On save, compiler results replace the own parser's syntax errors for that file. A new save kills a running `c3c` and starts again.
 
-Output format (c3c 0.8.6): written to stderr, exit code 0 even with errors, each line prefixed with `> `, framed by `> BEGINLSP` and `> ENDLSP-OK` / `> ENDLSP-ERROR`.
+Output format (c3c 0.8.6): written to stderr, exit code 0 even with errors, each line prefixed with `> `, framed by `> BEGINLSP` and `> ENDLSP-OK` / `> ENDLSP-ERROR`. Lines and columns are 1-based; columns count bytes. Severities are `error`, `warn` and `note`. After a lexer error the `ENDLSP` line is missing. With `project.json` the server runs `c3c build -C --lsp --path <root>`.
 
 Limits:
 
@@ -65,8 +65,8 @@ Limits:
 
 ### Acceptance criteria
 
-- [ ] Errors and warnings from `c3c` appear at the right positions after save
-- [ ] Only one `c3c` process runs at a time
+- [x] Errors and warnings from `c3c` appear at the right positions after save
+- [x] Only one `c3c` process runs at a time
 
 ### Dependencies
 

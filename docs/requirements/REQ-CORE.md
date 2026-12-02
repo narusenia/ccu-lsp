@@ -78,9 +78,9 @@ A reader thread, a main thread and a diagnostics thread, connected by channels (
 
 ### Acceptance criteria
 
-- [ ] `$/cancelRequest` is honored between units of work
-- [ ] The editor stays responsive while `c3c` runs
-- [ ] No locks around documents or the index
+- [x] `$/cancelRequest` is honored between units of work
+- [x] The editor stays responsive while `c3c` runs
+- [x] No locks around documents or the index
 
 ### Dependencies
 

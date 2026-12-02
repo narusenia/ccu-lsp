@@ -64,3 +64,21 @@ fn void dispatches_registered_requests() @test
 		test::@check(w.str_view().contains(`{"jsonrpc":"2.0","id":2,"result":[]}`));
 	};
 }
+
+fn void announces_completion_options() @test
+{
+	ByteWriter w;
+	ByteReader r;
+	@pool()
+	{
+		String input = "Content-Length: 46\r\n\r\n{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\"}";
+		r.init(input);
+		w.tinit();
+		lsp::Server s = { .in = &r, .out = &w };
+		s.requests.init(mem);
+		s.requests.set("textDocument/completion", &no_symbols);
+		s.run();
+		lsp::client = null;
+		test::@check(w.str_view().contains(`"completionProvider":{"triggerCharacters":[".",":"]}`));
+	};
+}

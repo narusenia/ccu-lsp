@@ -1,0 +1,88 @@
+# PROJ requirements (projects, standard library, diagnostics)
+
+## REQ-PROJ-001: Project source discovery
+
+| Item | Value |
+|------|-------|
+| ID | REQ-PROJ-001 |
+| Priority | Must |
+| Status | Draft |
+
+### Description
+
+When the workspace root has a `project.json`, index every file matched by its `sources`. Without one, index the opened file and the `.c3` files under its directory.
+
+Code under target-dependent `$if` branches is indexed for every branch; duplicate definitions are allowed.
+
+### Acceptance criteria
+
+- [ ] Symbols from all project sources are available after initialization
+- [ ] A single file without `project.json` works
+
+### Dependencies
+
+- REQ-CORE-001
+
+## REQ-PROJ-002: Standard library discovery
+
+| Item | Value |
+|------|-------|
+| ID | REQ-PROJ-002 |
+| Priority | Must |
+| Status | Draft |
+
+### Description
+
+Find the standard library from the `Installed directory` line of `c3c --version` (`<dir>/lib/std`). An `initializationOptions` key overrides it.
+
+### Acceptance criteria
+
+- [ ] `import std::io;` resolves without configuration when `c3c` is on `PATH`
+- [ ] The override path is used when set
+
+### Dependencies
+
+- None
+
+## REQ-PROJ-003: Compiler diagnostics through c3c
+
+| Item | Value |
+|------|-------|
+| ID | REQ-PROJ-003 |
+| Priority | Must |
+| Status | Draft |
+
+### Description
+
+On `didOpen` and `didSave`, run `c3c` with `-C --lsp` (`build` with `project.json`, `compile` with the file set otherwise) and parse its `LSPERR|severity|"path"|line|col|"message"` lines (ADR-0002). On save, compiler results replace the own parser's syntax errors for that file. A new save kills a running `c3c` and starts again.
+
+`c3c` only reads files from disk, so unsaved changes are not checked by the compiler.
+
+### Acceptance criteria
+
+- [ ] Errors and warnings from `c3c` appear at the right positions after save
+- [ ] Only one `c3c` process runs at a time
+
+### Dependencies
+
+- REQ-CORE-004
+
+## REQ-PROJ-004: `.c3l` dependency libraries
+
+| Item | Value |
+|------|-------|
+| ID | REQ-PROJ-004 |
+| Priority | Should |
+| Status | Draft |
+
+### Description
+
+Index libraries found in `dependency-search-paths` (`.c3l` zip archives). Target: v0.2.
+
+### Acceptance criteria
+
+- [ ] Symbols from a `.c3l` dependency resolve
+
+### Dependencies
+
+- REQ-PROJ-001

@@ -19,6 +19,8 @@ The server reads these `initializationOptions` keys:
 | `diagnostics.onSave` | `true` | Run `c3c` diagnostics on open and save (REQ-PROJ-003) |
 | `logLevel` | `"info"` | Log verbosity (REQ-OPS-002) |
 
+Dotted keys are nested objects: `diagnostics.onSave` is written as `{"diagnostics": {"onSave": false}}`.
+
 `workspace/didChangeConfiguration` is not supported: a configuration change takes effect when the server restarts. Unknown keys and values of the wrong type are ignored with a warning (REQ-OPS-002).
 
 ### Acceptance criteria

@@ -81,7 +81,7 @@ End-to-end checks in Neovim are manual: they are the "done when" conditions of t
 ### Acceptance criteria
 
 - [ ] `mise run test` runs all three layers
-- [ ] CI runs `mise run test` on macOS and Linux
+- [x] CI runs `mise run test` on macOS and Linux
 
 ### Dependencies
 

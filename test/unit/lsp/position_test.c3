@@ -23,3 +23,15 @@ fn void utf16_offsets() @test
 	test::eq(lsp::position_to_offset(TEXT, 0, 5), 8);
 	test::eq(lsp::position_to_offset(TEXT, 2, 0), TEXT.len);
 }
+
+fn void offsets_to_positions() @test
+{
+	lsp::position_utf16 = true;
+	test::eq(lsp::offset_to_position(TEXT, 7).character, 4);
+	test::eq(lsp::offset_to_position(TEXT, 10).line, 1);
+	test::eq(lsp::offset_to_position(TEXT, 10).character, 1);
+	lsp::position_utf16 = false;
+	test::eq(lsp::offset_to_position(TEXT, 7).character, 7);
+	test::eq(lsp::offset_to_position(TEXT, TEXT.len).line, 2);
+	lsp::position_utf16 = true;
+}

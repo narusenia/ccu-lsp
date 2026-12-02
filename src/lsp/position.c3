@@ -30,3 +30,35 @@ fn sz position_to_offset(String text, long line, long character)
 	}
 	return i;
 }
+
+struct Position
+{
+	long line;
+	long character;
+}
+
+<*
+ Converts a byte offset in `text` to an LSP position; the inverse of position_to_offset.
+ shortcut: scans from the start of the text, like position_to_offset.
+
+ @require offset <= text.len
+*>
+fn Position offset_to_position(String text, sz offset)
+{
+	Position pos;
+	sz line_start = 0;
+	for (sz i = 0; i < offset; i++)
+	{
+		if (text[i] != '\n') continue;
+		pos.line++;
+		line_start = i + 1;
+	}
+	for (sz i = line_start; i < offset; i++)
+	{
+		char c = text[i];
+		if (c >= 0x80 && c < 0xC0) continue;   // UTF-8 continuation byte
+		pos.character += position_utf16 && c >= 0xF0 ? 2 : 1;
+	}
+	if (!position_utf16) pos.character = offset - line_start;
+	return pos;
+}

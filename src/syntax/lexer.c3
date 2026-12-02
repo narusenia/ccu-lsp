@@ -8,7 +8,7 @@ struct Token
 	uint len;
 }
 
-struct LexError
+struct SyntaxError
 {
 	uint start;
 	uint len;
@@ -22,7 +22,7 @@ struct LexError
 struct Lexed
 {
 	List{Token} tokens;
-	List{LexError} errors;
+	List{SyntaxError} errors;
 }
 
 fn void Lexed.free(&self)

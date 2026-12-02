@@ -7,7 +7,7 @@ import std::io, std::collections::list, std::collections::map;
 
 fn void main()
 {
-	List{int} nums;                 // zero value is usable: heap on first push
+	List{int} nums;                 // zero value works but allocates from tmem; init(mem) for long-lived
 	defer nums.free();
 	nums.push(3);
 	nums.push(1);
@@ -19,7 +19,7 @@ fn void main()
 	io::printfn("len=%d first=%d [2]=%d %s", nums.len(), nums.first()!!, nums[2], nums);
 
 	HashMap{String, int} ages;
-	ages.init(mem);                 // or leave zero-initialized (heap)
+	ages.init(mem);                 // required for long-lived maps: a zero value uses tmem
 	defer ages.free();
 	ages["bob"] = 42;               // same as ages.set("bob", 42)
 	ages.set("amy", 30);

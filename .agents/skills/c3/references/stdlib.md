@@ -63,11 +63,11 @@ defer f.free(mem);
 ## std::collections — List, HashMap
 
 ```c3
-List{int} nums;                 // zero value is usable: heap on first push
+List{int} nums;                 // zero value works but allocates from tmem; init(mem) for long-lived
 defer nums.free();
 nums.push(3);
 HashMap{String, int} ages;
-ages.init(mem);                 // or leave zero-initialized (heap)
+ages.init(mem);                 // required for long-lived maps: a zero value uses tmem
 defer ages.free();
 ages["bob"] = 42;               // same as ages.set("bob", 42)
 int zed = ages.get("zed") ?? 0;
@@ -78,6 +78,8 @@ int zed = ages.get("zed") ?? 0;
 - List: `fn List* List.init(&self, Allocator allocator, sz initial_capacity = 16)`, `tinit(...)`, `push(Type)`, `push_all(Type[])`, `fn Type? List.pop(&self)`, `first()`/`last()` (optional), `get(sz)`, `list[i]`, `len()`, `is_empty()`, `remove_at(sz)`, `contains(Type)`, `array_view()`, `free()`.
 - HashMap: `fn HashMap* HashMap.init(&self, Allocator allocator, sz capacity = ..., float load_factor = ...)`, `fn bool HashMap.set(&map, Key key, Value value)`, `fn Value? HashMap.get(&map, Key key)` (also `map[key]`, optional), `has_key`, `remove`, `len`, `keys(alloc)`/`tkeys()`, `values(alloc)`/`tvalues()`, `free()`.
 - Iterate: `foreach (i, x : list)`, `foreach (&x : list)` by reference; maps: `foreach (e : map.iter())` (`e.key`, `e.value`), `map.@each(; Key k, Value v) { ... };`, `foreach (k : map.tkeys())`.
+- A zero-value `List`/`HashMap` picks the **temp allocator** on first insert: data vanishes at the end of the enclosing `@pool` (a later access segfaults). Call `init(mem)` for anything that outlives a request, such as globals or struct fields.
+- After `HashMap.free()` the map keeps its allocator but has no table: reset it with `map = {};` before reuse.
 - Ownership: String keys are copied into the map's allocator; values are not. `free()` releases the container only, not heap objects you stored.
 - `keys(alloc)` copies each String key again: free every key and then the array (`foreach (k : keys) k.free(mem); free(keys);`), or use `tkeys()` inside `@pool`.
 - Others: `OrderedMap` (was `LinkedHashMap`), `HashSet`, `Deque`, `PriorityQueue`, `LinkedList`, `FixedList`.

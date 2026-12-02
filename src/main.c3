@@ -15,6 +15,7 @@ fn int main(String[] args)
 	server.requests.set("textDocument/documentSymbol", &features::document_symbol);
 	server.requests.set("textDocument/definition", &features::definition);
 	server.requests.set("textDocument/hover", &features::hover);
+	server.requests.set("textDocument/completion", &features::completion);
 	return server.run();
 }
 

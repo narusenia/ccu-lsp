@@ -44,6 +44,7 @@ fn String capability_of(String method) @private
 		case "textDocument/documentSymbol": return "documentSymbolProvider";
 		case "textDocument/definition": return "definitionProvider";
 		case "textDocument/hover": return "hoverProvider";
+		case "textDocument/completion": return "completionProvider";
 		default: return "";
 	}
 }
@@ -176,7 +177,18 @@ fn Object* Server.initialize(&self, Object* params)
 	self.requests.@each(; String method, RequestFn handler)
 	{
 		String cap = capability_of(method);
-		if (cap.len) caps.set(cap, true);
+		if (cap == "completionProvider")
+		{
+			// Options instead of `true`: `.` and `::` start member and path completion.
+			Object* completion = caps.set(cap, object::new_obj(tmem));
+			Object* triggers = completion.set("triggerCharacters", object::new_array(tmem));
+			triggers.push(".");
+			triggers.push(":");
+		}
+		else if (cap.len)
+		{
+			caps.set(cap, true);
+		}
 	};
 	Object* info = result.set("serverInfo", object::new_obj(tmem));
 	info.set("name", "csq-lsp");

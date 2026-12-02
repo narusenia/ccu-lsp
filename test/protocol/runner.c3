@@ -15,7 +15,7 @@ import ccu::lsp, ccu::index;
 //   < {json pattern}          wait up to TIMEOUT_MS for a message that `matches` the pattern;
 //                             other messages before it are skipped
 // `$ROOT` (the current directory), `$FIXTURES` ($ROOT/test/fixtures) and `$STDLIB` (CCU_STDLIB)
-// are expanded in both; after `file://` they are percent-encoded into a URI.
+// are expanded in `>`, `<` and `stderr` lines; after `file://` they are percent-encoded into a URI.
 // After the last line the runner sends shutdown and exit and expects exit code 0.
 // stdout must hold only LSP messages: a header line other than Content-Length or Content-Type
 // fails the case (REQ-OPS-002).
@@ -125,7 +125,7 @@ fn Outcome run_case(String server, String case_path, Vars* vars)
 	Outcome result = s.replay(lines, vars);
 	s.stop(result == PASS);
 	if (result == PASS && s.stdout_error) result = fail(name, "stdout: %s", s.stdout_error);
-	if (result == PASS) result = check_stderr(name, lines, log_path);
+	if (result == PASS) result = check_stderr(name, lines, log_path, vars);
 	switch (result)
 	{
 		case PASS: io::printfn("PASS %s", name);
@@ -287,14 +287,14 @@ fn String? read_strict(Allocator alloc, File* in)
 <*
  Checks the `stderr TEXT` lines against the server's stderr log. Temp allocations: call inside @pool.
 *>
-fn Outcome check_stderr(String name, String[] lines, String log_path)
+fn Outcome check_stderr(String name, String[] lines, String log_path, Vars* vars)
 {
 	String log = (String)file::load_temp(log_path) ?? "";
 	foreach (line : lines)
 	{
 		String l = line.trim();
 		if (!l.starts_with("stderr ")) continue;
-		String text = l["stderr ".len..].trim();
+		String text = expand(l["stderr ".len..].trim(), vars) ?? l;
 		if (!log.contains(text)) return fail(name, "stderr does not contain `%s`; see %s", text, log_path);
 	}
 	return PASS;

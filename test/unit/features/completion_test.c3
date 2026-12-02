@@ -181,11 +181,84 @@ fn void members() @test
 
 		test::eq(items(in_body("total.|")).get_len(), 0);   // int has no members here
 		test::eq(items(in_body("unknown.|")).get_len(), 0);
-		test::eq(items(in_body("run(1).|")).get_len(), 0);  // needs type inference
+		test::eq(items(in_body("run(1).|")).get_len(), 0);  // int
 
 		r = complete("module app::util;\nstruct Point { int x; }\nfn int Point.get(&self) { return self.|; }\n");
 		test::eq(kind(r, "x"), 5);
 		test::eq(kind(r, "get"), 2);
+	};
+}
+
+const String TYPES = `module app::shapes;
+import app::util;
+struct Line { Point from; Point* to; Point[2] ends; struct meta { int tag; } }
+fn Line make_line() => {};
+fn Point* Line.first(&self) => &self.from;
+interface Shape { fn int area(); }
+alias Pt = Point;
+typedef Spot = inline Point;
+fn int Spot.weight(self) => 1;
+typedef Mark = Point;
+const Line ORIGIN = {};
+module app::box <Type>;
+struct Box { Type value; Type[] all; }
+fn Type Box.get(&self) => self.value;
+fn Box{Type}* Box.self_ptr(&self) => self;
+`;
+
+<*
+ Members of receivers whose type is inferred (REQ-CORE-006): one block per supported case.
+*>
+fn void inferred_members() @test
+{
+	open_lib();
+	defer index::free_documents();
+	index::open_document("file:///w/shapes.c3", 1, TYPES);
+	@pool()
+	{
+		String head = "module app;\nimport app::util, app::shapes, app::box;\nfn void f(Line ln, Shape sh, any a)\n{\n\t%s\n}\n";
+		// Explicit types of variables, parameters and fields; nested and pointer fields.
+		Object* r = complete(string::tformat(head, "ln.from.|"));
+		test::eq(kind(r, "x"), 5);
+		test::eq(kind(r, "len"), 2);
+		test::eq(kind(complete(string::tformat(head, "ln.to.|")), "y"), 5);
+		test::eq(kind(complete(string::tformat(head, "ln.meta.|")), "tag"), 5);
+		test::eq(kind(complete(string::tformat(head, "ORIGIN.from.|")), "x"), 5);
+		// Initializers: calls, method calls, casts, compound literals, string literals, `!`.
+		test::eq(kind(complete(string::tformat(head, "var l = make_line();\n\tl.from.|")), "x"), 5);
+		test::eq(kind(complete(string::tformat(head, "make_line().first().|")), "x"), 5);
+		test::eq(kind(complete(string::tformat(head, "var p = (Point)ln.from;\n\tp.|")), "x"), 5);
+		test::eq(kind(complete(string::tformat(head, "var p = (Point){ 1, 2 };\n\tp.|")), "y"), 5);
+		test::eq(kind(complete(string::tformat(head, "Point? p;\n\tvar q = p!!;\n\tq.|")), "x"), 5);
+		// Arrays, pointers and optionals.
+		test::eq(kind(complete(string::tformat(head, "ln.ends[0].|")), "x"), 5);
+		test::eq(kind(complete(string::tformat(head, "Point*[] ps;\n\tps[1].|")), "x"), 5);
+		test::eq(items(complete(string::tformat(head, "ln.ends.|"))).get_len(), 0);
+		test::eq(kind(complete(string::tformat(head, "Point? p;\n\tp.|")), "x"), 5);
+		// Generic instantiation.
+		r = complete(string::tformat(head, "Box{Point} b;\n\tb.get().|"));
+		test::eq(kind(r, "x"), 5);
+		test::eq(kind(complete(string::tformat(head, "Box{Point} b;\n\tb.value.|")), "y"), 5);
+		test::eq(kind(complete(string::tformat(head, "Box{Point} b;\n\tb.all[0].|")), "y"), 5);
+		test::eq(kind(complete(string::tformat(head, "Box{Point} b;\n\tb.self_ptr().get().|")), "y"), 5);
+		// alias and typedef: an inline typedef keeps the methods of its base.
+		test::eq(kind(complete(string::tformat(head, "Pt p;\n\tp.|")), "len"), 2);
+		r = complete(string::tformat(head, "Spot s;\n\ts.|"));
+		test::eq(kind(r, "x"), 5);
+		test::eq(kind(r, "len"), 2);
+		test::eq(kind(r, "weight"), 2);
+		r = complete(string::tformat(head, "Mark m;\n\tm.|"));
+		test::eq(kind(r, "x"), 5);
+		test::eq(item(r, "len"), null);
+		// Interfaces and any.
+		test::eq(kind(complete(string::tformat(head, "sh.|")), "area"), 3);   // interface methods have no receiver type
+		test::eq(kind(complete(string::tformat(head, "a.|")), "area"), 3);
+		// Go to definition follows the same inference.
+		String src = string::tformat(head, "ln.to.len();");
+		index::open_document(URI, 2, src);
+		List{index::Resolved} found = index::resolve(URI, index::get_document(URI)!!.ast, src.index_of("len")!!);
+		test::eq(found.len(), 1);
+		test::eq(found[0].uri, "file:///w/util.c3");
 	};
 }
 
@@ -235,6 +308,9 @@ fn void completes_from_the_stdlib() @test
 		test::eq(kind(r, "printfn"), 3);
 		r = complete("module t;\nimport std::io;\nfn void main() { String s; s.tr| }\n");
 		test::eq(kind(r, "trim"), 2);
+		r = complete("module t;\nimport std::collections::list;\nfn void main() { List{String} l; l.get(0).tr| }\n");
+		test::eq(kind(r, "trim"), 2);
+		test::eq(kind(complete("module t;\nimport std::collections::list;\nfn void main() { List{int} l; l.pu| }\n"), "push"), 2);
 		r = complete("module t;\nimport std::io;\nfn void main() { | }\n");
 		test::eq(items(r).get_len(), index::MAX_CANDIDATES);
 		test::eq(r.get_bool("isIncomplete")!!, true);

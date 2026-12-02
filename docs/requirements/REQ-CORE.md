@@ -37,7 +37,7 @@ Use incremental text synchronization. On each change, re-parse the whole file (n
 
 ### Acceptance criteria
 
-- [ ] `textDocumentSync` is `Incremental`
+- [x] `textDocumentSync` is `Incremental`
 - [ ] Syntax errors from the own parser are published on `didChange`
 
 ### Dependencies
@@ -58,7 +58,7 @@ Positions are UTF-8 byte offsets internally. Use `utf-8` when the client offers 
 
 ### Acceptance criteria
 
-- [ ] Positions are correct for lines containing non-ASCII text, with both encodings
+- [x] Positions are correct for lines containing non-ASCII text, with both encodings
 
 ### Dependencies
 

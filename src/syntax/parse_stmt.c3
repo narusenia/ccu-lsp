@@ -60,20 +60,22 @@ fn bool Parser.stmts(&self, List{Stmt*}* out, TokenKind[] ends, sz open, String 
 
 <*
  Skips the broken statement that starts at token `first`: up to and including
- its ';' outside brackets, up to a block that closes on its own line, or up to
- the '}' of the enclosing block.
+ its ';' outside braces, up to a block that closes before a new line, or up to
+ the '}' of the enclosing block. A ';' inside unclosed parentheses also ends it
+ (`foo(;`), except in a `for` header.
  @return "False when the end of the source or a declaration was reached (the error is already reported)"
 *>
 fn bool Parser.recover_stmt(&self, sz first)
 {
 	self.i = first;
-	int depth = 0;
+	bool is_for = self.at(FOR);
+	int braces;
+	int parens;
 	while (true)
 	{
 		if (self.at(EOF) || (self.i > first && self.at_unclosed_body_end())) return false;
 		TokenKind k = self.kind();
-		int d = bracket_depth(k);
-		if (depth == 0)
+		if (braces == 0 && (parens == 0 || !is_for))
 		{
 			if (k == EOS)
 			{
@@ -83,11 +85,24 @@ fn bool Parser.recover_stmt(&self, sz first)
 			if (k == RBRACE && self.i > first) return true;
 		}
 		self.advance();
-		if (d < 0 && depth == 0) continue;   // a stray closing bracket
-		depth += d;
-		if (depth == 0 && k == RBRACE)
+		switch (k)
 		{
-			if (self.try_consume(EOS) || self.first_on_line()) return true;
+			case LBRACE:
+				braces++;
+			case RBRACE:
+				if (braces == 0) continue;
+				braces--;
+				if (braces == 0 && (self.try_consume(EOS) || self.first_on_line())) return true;
+			case LPAREN:
+			case LBRACKET:
+			case LVEC:
+				parens++;
+			case RPAREN:
+			case RBRACKET:
+			case RVEC:
+				if (parens > 0) parens--;
+			default:
+				break;
 		}
 	}
 }
@@ -617,7 +632,7 @@ fn Decl*? Parser.foreach_var(&self)
 fn Stmt*? Parser.foreach_stmt(&self)
 {
 	Stmt* s = self.new_stmt(FOREACH, self.here().start);
-	s.op = self.kind();
+	if (self.at(FOREACH_R)) s.op = FOREACH_R;
 	self.advance();
 	self.label(s)!;
 	self.need(LPAREN)!;

@@ -186,6 +186,16 @@ fn Expr*? Parser.expr_error(&self, String message)
 }
 
 <*
+ Reports an error at the previous token (c3c's PRINT_ERROR_LAST).
+*>
+fn Expr*? Parser.expr_error_last(&self, String message)
+{
+	Token t = self.toks[self.i > 0 ? self.i - 1 : 0];
+	self.ast.errors.push({ t.start, t.len, message });
+	return PARSE_FAILED~;
+}
+
+<*
  Consumes `kind` or reports "Expected '<kind>'." (c3c's CONSUME_OR_RET).
 *>
 fn void? Parser.need(&self, TokenKind kind)
@@ -716,14 +726,14 @@ fn Expr*? Parser.call(&self, Expr* left)
 			case CT_CONST_IDENT:
 				break;
 			default:
-				if (!self.is_typelike()) return self.expr_error("Expected an ending ')'. Did you forget a ')' before this ';'?");
+				if (!self.is_typelike()) return self.expr_error_last("Expected an ending ')'. Did you forget a ')' before this ';'?");
 		}
 		Decl* body_params = self.new_decl(BODY_PARAM, self.i, null);
 		if (!self.parameters(body_params, true)) return PARSE_FAILED~;
 		self.finish(body_params);
 		e.decl = body_params;
 	}
-	if (!self.try_consume(RPAREN)) return self.expr_error("Expected the ending ')' here.");
+	if (!self.try_consume(RPAREN)) return self.expr_error_last("Expected the ending ')' here.");
 	while (self.at(AT_IDENT))
 	{
 		switch (self.text())

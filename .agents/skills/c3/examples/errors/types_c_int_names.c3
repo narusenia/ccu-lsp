@@ -1,0 +1,3 @@
+// Wrong habit (C/Rust/Zig): int32_t / size_t / u8 / i32. Use int, sz/usz, char, ...
+// error: Expected a type here.
+fn void f() { size_t n = 1; }

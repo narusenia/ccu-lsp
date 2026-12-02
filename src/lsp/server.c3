@@ -48,6 +48,7 @@ fn String capability_of(String method) @private
 		case "textDocument/definition": return "definitionProvider";
 		case "textDocument/hover": return "hoverProvider";
 		case "textDocument/completion": return "completionProvider";
+		case "textDocument/signatureHelp": return "signatureHelpProvider";
 		default: return "";
 	}
 }
@@ -366,6 +367,13 @@ fn Object* Server.initialize(&self, Object* params)
 			Object* triggers = completion.set("triggerCharacters", object::new_array(tmem));
 			triggers.push(".");
 			triggers.push(":");
+		}
+		else if (cap == "signatureHelpProvider")
+		{
+			Object* help = caps.set(cap, object::new_obj(tmem));
+			Object* triggers = help.set("triggerCharacters", object::new_array(tmem));
+			triggers.push("(");
+			triggers.push(",");
 		}
 		else if (cap.len)
 		{

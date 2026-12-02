@@ -4,6 +4,8 @@ A Language Server Protocol server for [C3](https://c3-lang.org), written in C3.
 
 **Status: planning. Requirements are written; the C3 agent skill comes first, then the server.**
 
+[![AI Slop](https://narusenia.github.io/ai-slop-badge/badges/ai-slop-mini-clean.svg)](https://narusenia.github.io/ai-slop-badge/)
+
 ## Goals
 
 - **Rich** — accurate member completion, references, rename, semantic tokens and inlay hints

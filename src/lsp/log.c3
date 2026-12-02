@@ -63,7 +63,7 @@ fn void log(LogLevel level, String fmt, args...)
 	{
 		String text = string::tformat(fmt, ...args);
 		io::eprintfn("[%s] %s", LEVEL_NAMES[level.ordinal], text);
-		if (!client || level > WARN) return;
+		if (!client || level > WARN || worker_thread) return;
 		Object* params = object::new_obj(tmem);
 		params.set("type", level == ERROR ? 1 : 2);   // MessageType.Error / Warning
 		params.set("message", text);

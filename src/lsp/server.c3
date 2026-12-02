@@ -1,10 +1,12 @@
 module ccu::lsp;
-import std::io, std::encoding::json, std::collections::object, std::collections::map, std::time;
+import std::io, std::encoding::json, std::collections::object, std::collections::map, std::collections::list, std::time;
+import std::thread, std::thread::channel;
 
 const int PARSE_ERROR = -32700;
 const int INVALID_REQUEST = -32600;
 const int METHOD_NOT_FOUND = -32601;
 const int SERVER_NOT_INITIALIZED = -32002;
+const int REQUEST_CANCELLED = -32800;
 
 <*
  Handles a notification. Runs inside @pool; params may be null.
@@ -32,6 +34,7 @@ struct Server
 	HashMap{String, NotifyFn} notifications;   // registered by main; lsp depends on no other module
 	HashMap{String, RequestFn} requests;       // registered by main; each adds its capability (see `capability_of`)
 	InitFn on_initialize;                      // set by main, may be null
+	ExitFn on_exit;                            // set by main, may be null
 }
 
 <*
@@ -50,7 +53,48 @@ fn String capability_of(String method) @private
 }
 
 <*
- Runs the message loop until `exit` or end of input.
+ Work posted to the main thread by another thread (ADR-0003). Runs inside @pool on the
+ main thread and owns `data`; `run` is false when the server stops first: then only free it.
+*>
+alias TaskFn = fn void(void* data, bool run);
+
+<*
+ Runs on the main thread after the message loop ends, before the inbox is destroyed:
+ stops the threads that post to it.
+*>
+alias ExitFn = fn void();
+
+struct Inbound @private
+{
+	String body;   // a message from the reader thread; owned by the inbox allocator
+	TaskFn task;   // or work posted with `post`
+	void* data;
+}
+
+struct Pending @private
+{
+	Object* msg;   // null when the body is not a JSON object
+	bool cancelled;
+	TaskFn task;
+	void* data;
+}
+
+UnboundedChannel{Inbound}* inbox @private;   // reader and diagnostics threads -> main thread
+Allocator inbox_alloc @private;
+tlocal bool worker_thread;   // set by threads other than the main thread: log only to stderr
+
+<*
+ Hands `task` to the main thread; callable from any thread. When the server has stopped,
+ the task runs at once with `run` false to free `data`.
+*>
+fn void post(TaskFn task, void* data)
+{
+	if (!inbox || @catch(inbox.push({ .task = task, .data = data }))) task(data, false);
+}
+
+<*
+ Runs the message loop until `exit` or end of input. A reader thread reads stdin into the
+ inbox; this thread handles the messages in order (ADR-0003).
 
  @return "Process exit code: 0 after shutdown then exit, 1 otherwise"
 *>
@@ -59,38 +103,175 @@ fn int Server.run(&self)
 	defer if (self.initialized) self.config.free(mem);
 	defer self.notifications.free();
 	defer self.requests.free();
+	inbox_alloc = mem;
+	inbox = channel::create_unbounded{Inbound}(inbox_alloc)!!;
+	Thread reader;
+	reader.create(&read_loop, self)!!;
+	List{Pending} queue;
+	queue.init(mem);
+	int code = self.loop(&queue);
+	// The reader stops after `exit` or at end of input, so the loop has ended only after it.
+	(void)reader.join();
+	if (self.on_exit) self.on_exit();
+	foreach (p : queue) p.drop();
+	queue.free();
+	inbox.close();
+	while (try ev = inbox.try_pop()) drop(ev);
+	inbox.destroy();
+	inbox = null;
+	return code;
+}
+
+fn int Server.loop(&self, List{Pending}* queue)
+{
 	while (true)
 	{
-		String? body = read_message(mem, self.in);
-		if (catch err = body)
+		if (!queue.len())
 		{
-			if (err == MISSING_CONTENT_LENGTH || err == BAD_CONTENT_LENGTH)
-			{
-				log(ERROR, "bad message header: %s", err);
-				continue;
-			}
-			if (err != io::EOF) log(ERROR, "reading stdin failed: %s", err);
-			return 1;
+			Inbound? ev = inbox.pop();
+			if (catch ev) return 1;   // input ended without `exit`
+			enqueue(queue, ev);
 		}
-		defer body.free(mem);
+		// Take everything already read, so `$/cancelRequest` reaches requests still waiting.
+		while (try ev = inbox.try_pop()) enqueue(queue, ev);
+		Pending? p = queue.pop_first();
+		if (catch p) continue;   // only cancellations arrived
 		bool exit;
 		@pool()
 		{
-			exit = self.handle(body);
+			exit = self.dispatch(&p);
 		};
+		p.drop();
 		if (exit) return self.shutdown ? 0 : 1;
 	}
 }
 
+fn int read_loop(void* arg) @private
+{
+	worker_thread = true;
+	Server* self = arg;
+	defer inbox.close();
+	@pool_init(inbox_alloc, 64 * 1024)
+	{
+		while (true)
+		{
+			String? body = read_message(inbox_alloc, self.in);
+			if (catch err = body)
+			{
+				if (err == MISSING_CONTENT_LENGTH || err == BAD_CONTENT_LENGTH)
+				{
+					log(ERROR, "bad message header: %s", err);
+					continue;
+				}
+				if (err != io::EOF) log(ERROR, "reading stdin failed: %s", err);
+				return 0;
+			}
+			bool exit = is_exit(body);
+			if (catch inbox.push({ .body = body }))
+			{
+				body.free(inbox_alloc);
+				return 0;
+			}
+			if (exit) return 0;   // stop reading: stdin may stay open after `exit`
+		}
+	};
+}
+
+fn bool is_exit(String body) @private
+{
+	if (!body.contains(`"exit"`)) return false;
+	@pool()
+	{
+		Object* msg = json::tparse(body, JSON) ?? null;
+		return msg && msg.is_map() && (msg.get_string("method") ?? "") == "exit";
+	};
+}
+
 <*
- Handles one message body. Temp allocations: call inside @pool.
+ Parses a message into the queue; `$/cancelRequest` marks the waiting request instead (REQ-CORE-004).
+*>
+fn void enqueue(List{Pending}* queue, Inbound ev) @private
+{
+	if (ev.task)
+	{
+		queue.push({ .task = ev.task, .data = ev.data });
+		return;
+	}
+	Object* msg = json::parse(inbox_alloc, ev.body, JSON) ?? null;
+	ev.body.free(inbox_alloc);
+	if (msg && !msg.is_map())
+	{
+		msg.free();
+		msg = null;
+	}
+	if (!msg || (msg.get_string("method") ?? "") != "$/cancelRequest")
+	{
+		queue.push({ .msg = msg });
+		return;
+	}
+	defer msg.free();
+	Object* params = msg.get("params") ?? null;
+	Object* id = params ? params.get("id") ?? null : null;
+	if (!id) return;
+	foreach (&p : queue)
+	{
+		Object* pid = p.msg ? p.msg.get("id") ?? null : null;
+		if (pid && p.msg.has_key("method") && same_id(pid, id)) p.cancelled = true;
+	}
+}
+
+fn bool same_id(Object* a, Object* b) @private
+{
+	if (a.is_int() && b.is_int()) return a.i == b.i;
+	if (a.is_string() && b.is_string()) return a.s == b.s;
+	return false;
+}
+
+fn void Pending.drop(&self)
+{
+	if (self.msg) self.msg.free();
+	if (self.task) @pool() { self.task(self.data, false); };
+}
+
+fn void drop(Inbound ev) @private
+{
+	if (ev.task)
+	{
+		@pool() { ev.task(ev.data, false); };
+		return;
+	}
+	ev.body.free(inbox_alloc);
+}
+
+<*
+ Handles one queued message or task. Temp allocations: call inside @pool.
 
  @return "True when the message was `exit`"
 *>
-fn bool Server.handle(&self, String body)
+fn bool Server.dispatch(&self, Pending* p)
 {
-	Object* msg = json::tparse(body, JSON) ?? null;
-	if (!msg || !msg.is_map())
+	if (p.task)
+	{
+		p.task(p.data, true);
+		p.task = null;
+		return false;
+	}
+	if (p.cancelled)
+	{
+		self.reply_error(p.msg.get("id")!!, REQUEST_CANCELLED, "Request cancelled");
+		return false;
+	}
+	return self.handle(p.msg);
+}
+
+<*
+ Handles one message; `msg` null means a body that is not a JSON object. Temp allocations: call inside @pool.
+
+ @return "True when the message was `exit`"
+*>
+fn bool Server.handle(&self, Object* msg)
+{
+	if (!msg)
 	{
 		log(ERROR, "malformed JSON-RPC message");
 		self.reply_error(null, PARSE_ERROR, "Parse error");
@@ -174,6 +355,7 @@ fn Object* Server.initialize(&self, Object* params)
 	Object* sync = caps.set("textDocumentSync", object::new_obj(tmem));
 	sync.set("openClose", true);
 	sync.set("change", 2);   // TextDocumentSyncKind.Incremental (REQ-CORE-002)
+	if (self.notifications.has_key("textDocument/didSave")) sync.set("save", object::new_obj(tmem));   // SaveOptions without text
 	self.requests.@each(; String method, RequestFn handler)
 	{
 		String cap = capability_of(method);

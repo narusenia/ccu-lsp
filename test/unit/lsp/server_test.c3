@@ -1,5 +1,5 @@
 module ccu::lsp::server_test;
-import std::io, std::collections::object, ccu::lsp;
+import std::io, std::thread, std::collections::object, ccu::lsp;
 
 fn int run(String input, ByteWriter* w, lsp::RequestFn symbols = null)
 {
@@ -80,5 +80,43 @@ fn void announces_completion_options() @test
 		s.run();
 		lsp::client = null;
 		test::@check(w.str_view().contains(`"completionProvider":{"triggerCharacters":[".",":"]}`));
+	};
+}
+
+fn void slow_initialize(Object* params, lsp::Config* config)
+{
+	thread::sleep_ms(100);   // the reader queues the requests and cancellations meanwhile
+}
+
+fn void cancelled_requests_are_answered_with_request_cancelled() @test
+{
+	ByteWriter w;
+	ByteReader r;
+	@pool()
+	{
+		String[] msgs = {
+			`{"jsonrpc":"2.0","id":1,"method":"initialize"}`,
+			`{"jsonrpc":"2.0","id":2,"method":"textDocument/documentSymbol"}`,
+			`{"jsonrpc":"2.0","id":"three","method":"textDocument/documentSymbol"}`,
+			`{"jsonrpc":"2.0","id":4,"method":"textDocument/documentSymbol"}`,
+			`{"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":"three"}}`,
+			`{"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":2}}`,
+			`{"jsonrpc":"2.0","method":"$/cancelRequest","params":{"id":99}}`,
+		};
+		DString input;
+		input.tinit();
+		foreach (m : msgs) input.appendf("Content-Length: %d\r\n\r\n%s", m.len, m);
+		r.init(input.str_view());
+		w.tinit();
+		lsp::Server s = { .in = &r, .out = &w, .on_initialize = &slow_initialize };
+		s.requests.init(mem);
+		s.requests.set("textDocument/documentSymbol", &no_symbols);
+		s.run();
+		lsp::client = null;
+		String out = w.str_view();
+		test::@check(out.contains(`{"jsonrpc":"2.0","id":4,"result":[]}`));
+		test::@check(!out.contains(`{"jsonrpc":"2.0","id":2,"result":[]}`));
+		test::@check(!out.contains(`{"jsonrpc":"2.0","id":"three","result":[]}`));
+		test::eq(out.tsplit(`"code":-32800`).len, 3);
 	};
 }

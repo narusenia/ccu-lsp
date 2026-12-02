@@ -5,7 +5,11 @@
   "test-sources": [ "test/unit/**" ],
   "output": "build",
   "targets": {
-    "ccu-lsp": { "type": "executable" }
+    "ccu-lsp": { "type": "executable" },
+    "ccu-protocol-test": {
+      "type": "executable",
+      "sources-override": [ "test/protocol/runner.c3", "src/lsp/rpc.c3", "src/index/uri.c3" ]
+    }
   },
   "opt": "O0"
 }

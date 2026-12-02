@@ -22,6 +22,17 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
   - Members of call results (`f().x`) and of generic receivers (`List{int}.x`): needs type inference (REQ-CORE-006, v0.2)
 - Unqualified names from modules that are not imported are not offered; qualified names are, even without an import
 
+## Completion (REQ-FEAT-001)
+
+- The cursor context is read from tokens, so broken statements work; member completion after `.` needs a plain name whose type is written (type name, typed local, parameter or global, `self`)
+- Nothing is offered for:
+  - `f().`, `a[i].`, `a.b.` and element types of generic receivers: needs type inference (REQ-CORE-006, v0.2)
+  - `Type::` type properties
+  - `@param` names inside doc contracts
+- Declarations of `module m @private;` sections are still offered
+- Locals inside lambdas and nested expressions are missed, as in name resolution
+- Items have no `sortText`; the editor orders them. At most 500 items are returned (`isIncomplete` is then true)
+
 ## Diagnostics
 
 - Only the own parser's syntax errors are published; `c3c` diagnostics on save (REQ-PROJ-003) are not implemented

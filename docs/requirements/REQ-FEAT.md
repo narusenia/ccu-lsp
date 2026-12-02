@@ -38,6 +38,7 @@
 - `textDocument/signatureHelp`
 - `textDocument/references`
 - `workspace/symbol`
+- Own diagnostics for unresolved symbols (REQ-PROJ-005)
 
 ### Acceptance criteria
 

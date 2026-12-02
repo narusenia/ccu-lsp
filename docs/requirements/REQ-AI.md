@@ -61,11 +61,14 @@ Sources, in order of authority: `c3c` 0.8.6 behavior, `c3lang/c3c` at tag `v0.8.
 
 ### Description
 
-Five to eight tasks in `.agents/skills/c3/evals/` (for example: count lines in a file, a generic function over `List{T}`, a parser returning optionals and faults, struct methods with an interface, temp allocator use, a project with `project.json`). Subagents solve them with and without the skill; results are built and run with `c3c`. Failures feed back into the skill and rules for one or two rounds.
+Tasks in `.agents/skills/c3/evals/`: the seven basic ones (line count, a generic function over `List`, optionals and faults, an interface, the temp allocator, a `HashMap`, a two-module project) plus three harder ones on areas where agents have no fallback habits: macros with `#expr` parameters and trailing bodies, compile-time reflection with `$foreach`, and contracts with a `bitstruct`. Subagents solve them with and without the skill.
+
+The main metric is the first-try pass rate. Agents may iterate with `c3c`, so the final result alone does not separate the two conditions (round 1: 7/7 in both). Before compiling anything, an agent saves its first draft (`main.first.c3`, or `first/` for the project task); the grader builds the first draft and the final solution. Failures feed back into the skill and rules for one or two rounds.
 
 ### Acceptance criteria
 
-- [ ] The pass rate with the skill is higher than without it
+- [ ] The first-try pass rate with the skill is higher than without it
+- [ ] Every final solution passes in both conditions
 - [ ] Tasks and the grading script are committed
 
 ### Dependencies

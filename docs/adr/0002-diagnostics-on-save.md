@@ -15,4 +15,4 @@
 
 ## Consequences
 
-- Type errors appear only after save, one at a time
+- Type errors appear only after save, one at a time; accepted for v0.1. Unresolved identifiers and members are reported by the server itself from v0.2 (REQ-PROJ-005)

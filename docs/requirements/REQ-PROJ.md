@@ -91,3 +91,24 @@ Index libraries found in `dependency-search-paths` (`.c3l` zip archives). Target
 ### Dependencies
 
 - REQ-PROJ-001
+
+## REQ-PROJ-005: Own diagnostics for unresolved symbols
+
+| Item | Value |
+|------|-------|
+| ID | REQ-PROJ-005 |
+| Priority | Should |
+| Status | Draft |
+
+### Description
+
+`c3c` reports at most one semantic error per run (REQ-PROJ-003). Report, from the own index and type inference, identifiers that resolve to nothing and members that do not exist on a resolved type, on `didChange`. Only report when resolution is certain (the type is known and complete); never guess. Full type checking stays with `c3c` (ADR-0001). Target: v0.2.
+
+### Acceptance criteria
+
+- [ ] An unknown identifier and an unknown member are reported without saving
+- [ ] No false positives on the bundled standard library
+
+### Dependencies
+
+- REQ-CORE-006

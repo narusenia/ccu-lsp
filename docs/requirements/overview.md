@@ -44,6 +44,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 | REQ-PROJ-002 | Standard library discovery | Must | Draft |
 | REQ-PROJ-003 | Compiler diagnostics through c3c | Must | Draft |
 | REQ-PROJ-004 | `.c3l` dependency libraries | Should | Draft |
+| REQ-PROJ-005 | Own diagnostics for unresolved symbols | Should | Draft |
 | REQ-FEAT-001 | v0.1 feature set | Must | Draft |
 | REQ-FEAT-002 | v0.2 feature set | Must | Draft |
 | REQ-FEAT-003 | v0.3 feature set | Should | Draft |

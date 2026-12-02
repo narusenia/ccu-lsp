@@ -20,7 +20,8 @@ src/
   features/  ccu::features # completion, hover, definition, ...; one file per feature
 test/
   unit/                    # @test functions, per module
-  protocol/                # scripted exchanges and the C3 test runner
+  protocol/                # runner.c3 (target ccu-protocol-test) and cases/*.case scripts
+  nvim/                    # check.lua: headless Neovim feature check (mise run check:nvim)
   fixtures/                # sample projects
 ```
 

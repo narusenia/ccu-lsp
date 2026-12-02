@@ -33,6 +33,11 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 - Locals inside lambdas and nested expressions are missed, as in name resolution
 - Items have no `sortText`; the editor orders them. At most 500 items are returned (`isIncomplete` is then true)
 
+## Tests
+
+- The protocol case `cancel.case` relies on requests queuing up while `initialize` indexes the standard library synchronously; revisit it when indexing moves off the `initialize` path
+- The protocol runner does not escape placeholder values for JSON: paths containing `"` or `\` break the cases
+
 ## Diagnostics
 
 - `c3c` checks the saved files only (ADR-0002); its results arrive after the run and replace the own syntax errors of that file even if the buffer was edited meanwhile, until the next change

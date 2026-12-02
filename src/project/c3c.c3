@@ -286,7 +286,8 @@ fn RunResult* Runner.run_one(&self, String[] command)
 		self.running = false;
 		superseded = self.next.len || self.stopping;
 	};
-	(void)proc.join();
+	int code = proc.join() ?? -1;
+	if (lsp::log_enabled(DEBUG)) @pool() { lsp::log(DEBUG, "%s exited with %d", string::join(tmem, command, " "), code); };
 	if (superseded)
 	{
 		result.free();

@@ -73,11 +73,11 @@ fn void functions_and_macros() @test => @pool()
 	test::eq(f.parent.name, "List");
 	test::eq(f.params.len(), 3);
 	test::eq(f.params[0].name, "self");
-	test::eq(ast.text(f.params[1].value), "0");
+	test::eq(ast.text(f.params[1].init.span), "0");
 	test::eq(f.params[2].is_vararg, true);
 	test::eq(f.attrs[0].name, "@inline");
 	test::eq(f.generics[0], "Type");
-	test::eq(ast.text(f.value), "{ return self[i]; }");
+	test::eq(ast.text(f.body.span), "{ return self[i]; }");
 
 	test::eq(outline("macro @each(list; @body(it)) { $for var $i = 0; $i < 3; $i++: @body($i); $endfor }"
 		" macro Foo.m(self) => 1; macro int sq(x) => x * x; fn void f() => @pool() { }"),
@@ -184,5 +184,5 @@ fn void recovers_inside_struct_bodies() @test => @pool()
 
 fn void lexer_errors_are_not_repeated() @test => @pool()
 {
-	test::eq(outline("int x = ¥;"), "VAR x ! This character may not be placed outside of a string or comment. @8 ! Expected an expression. @10");
+	test::eq(outline("int x = ¥;"), "VAR x ! This character may not be placed outside of a string or comment. @8 ! An expression was expected. @10");
 }

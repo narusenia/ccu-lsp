@@ -3,9 +3,9 @@ import std::collections::list;
 
 <*
  Declaration-level parser, following c3c's src/compiler/parse_global.c.
-
- Function bodies, initializers and other expressions are not parsed yet:
- they are skipped by matching brackets and kept as a `Span` (`Decl.value`).
+ Bodies, initializers and default values are parsed by parse_stmt.c3 and parse_expr.c3;
+ contracts, attribute arguments, array lengths and generic arguments are skipped
+ by matching brackets and kept as spans.
  After an error the parser skips to the next declaration keyword at the start
  of a line (c3c's recover_top_level), so later declarations are kept.
 *>
@@ -283,10 +283,9 @@ fn bool contains(TokenKind[] kinds, TokenKind k) @inline
 
 <*
  Skips an unparsed expression up to (not including) one of `ends` outside brackets.
- With `trailing_body`, a call followed by a `{ ... }` body (`@pool() { ... }`) also ends it.
  @return "The span of the expression; an empty one is an error"
 *>
-fn Span? Parser.skip_expr(&self, TokenKind[] ends, bool trailing_body = false)
+fn Span? Parser.skip_expr(&self, TokenKind[] ends)
 {
 	sz first = self.i;
 	while (true)
@@ -295,9 +294,7 @@ fn Span? Parser.skip_expr(&self, TokenKind[] ends, bool trailing_body = false)
 		if (contains(ends, k) || k == EOF || self.at_unclosed_body_end()) break;
 		if (bracket_depth(k) > 0)
 		{
-			bool is_body = trailing_body && k == LBRACE && self.i > first && self.toks[self.i - 1].kind == RPAREN;
 			self.skip_group()!;
-			if (is_body) break;
 			continue;
 		}
 		if (bracket_depth(k) < 0) break;
@@ -719,9 +716,9 @@ fn bool Parser.global(&self, sz first, Doc* doc, bool is_extern)
 	if (self.try_consume(EQ))
 	{
 		if (count > 1) return self.error("Initialization is not allowed with multiple declarations.");
-		Span? value = self.skip_expr({ EOS });
-		if (catch value) return false;
-		d.value = value;
+		Expr*? init = self.expr();
+		if (catch init) return false;
+		d.init = init;
 	}
 	else if (!d.attrs.len())
 	{
@@ -753,9 +750,9 @@ fn bool Parser.const_decl(&self, sz first, Doc* doc, bool is_extern)
 	if (!is_extern)
 	{
 		if (!self.expect(EQ, "Expected '='.")) return false;
-		Span? value = self.skip_expr({ EOS });
-		if (catch value) return false;
-		d.value = value;
+		Expr*? init = self.expr();
+		if (catch init) return false;
+		d.init = init;
 	}
 	self.finish(d);
 	return self.expect_eos();
@@ -817,20 +814,15 @@ fn bool Parser.at_macro_name(&self) @inline
 *>
 fn bool Parser.body(&self, Decl* d)
 {
-	if (self.at(LBRACE))
+	Stmt*? body;
+	switch (self.kind())
 	{
-		Span? body = self.skip_group();
-		if (catch body) return false;
-		d.value = body;
-		return true;
+		case LBRACE: body = self.compound();
+		case IMPLIES: body = self.short_body(false);
+		default: return self.error("Expected the start of a body: '{' or '=>'.");
 	}
-	if (!self.at(IMPLIES)) return self.error("Expected the start of a body: '{' or '=>'.");
-	sz first = self.i;
-	self.advance();
-	if (catch self.skip_expr({ EOS }, trailing_body: true)) return false;
-	// `=> @pool() { ... }` has no ';' (c3c's parse_short_body).
-	if (!self.try_consume(EOS) && self.toks[self.i - 1].kind != RBRACE) return self.expect_eos();
-	d.value = self.since(first);
+	if (catch body) return false;
+	d.body = body;
 	return true;
 }
 
@@ -962,9 +954,9 @@ fn bool Parser.parameters(&self, Decl* owner, bool is_macro)
 			}
 			else
 			{
-				Span? value = self.skip_expr({ COMMA, RPAREN, EOS });
-				if (catch value) return false;
-				d.value = value;
+				Expr*? init = self.expr();
+				if (catch init) return false;
+				d.init = init;
 			}
 		}
 		self.finish(d);
@@ -1240,18 +1232,17 @@ fn bool Parser.enum_decl(&self, sz first, Doc* doc)
 		self.advance();
 		@add(self.a, d.children, v);
 		if (!self.global_attributes(v)) return false;
+		Expr*? init = null;
 		if (is_constset && self.try_consume(EQ))
 		{
-			Span? value = self.skip_expr({ COMMA, RBRACE });
-			if (catch value) return false;
-			v.value = value;
+			init = self.expr();
 		}
 		else if (!is_constset && self.at(LBRACE))
 		{
-			Span? value = self.skip_group();
-			if (catch value) return false;
-			v.value = value;
+			init = self.initializer_list(self.here().start, null);
 		}
+		if (catch init) return false;
+		v.init = init;
 		self.finish(v);
 		if (!self.try_consume(COMMA) && !self.at(RBRACE))
 		{
@@ -1351,9 +1342,9 @@ fn bool Parser.alias_decl(&self, sz first, Doc* doc)
 		}
 		else
 		{
-			Span? value = self.skip_expr({ EOS });
-			if (catch value) return false;
-			d.value = value;
+			Expr*? init = self.expr();
+			if (catch init) return false;
+			d.init = init;
 		}
 	}
 	self.finish(d);

@@ -56,7 +56,12 @@ Find the standard library from the `Installed directory` line of `c3c --version`
 
 On `didOpen` and `didSave`, run `c3c` with `-C --lsp` (`build` with `project.json`, `compile` with the file set otherwise) and parse its `LSPERR|severity|"path"|line|col|"message"` lines (ADR-0002). On save, compiler results replace the own parser's syntax errors for that file. A new save kills a running `c3c` and starts again.
 
-`c3c` only reads files from disk, so unsaved changes are not checked by the compiler.
+Output format (c3c 0.8.6): written to stderr, exit code 0 even with errors, each line prefixed with `> `, framed by `> BEGINLSP` and `> ENDLSP-OK` / `> ENDLSP-ERROR`.
+
+Limits:
+
+- `c3c` only reads files from disk, so unsaved changes are not checked by the compiler
+- Semantic analysis stops at the first error, so at most one type error is reported per run (syntax errors can be several)
 
 ### Acceptance criteria
 

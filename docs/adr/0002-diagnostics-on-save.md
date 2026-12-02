@@ -5,7 +5,7 @@
 
 ## Context
 
-`c3c compile -C --lsp` prints machine-readable `LSPERR|severity|"path"|line|col|"message"` lines. It reads files from disk only. When a file has syntax errors, type errors are not reported.
+`c3c compile -C --lsp` prints machine-readable `LSPERR|severity|"path"|line|col|"message"` lines. It reads files from disk only. When a file has syntax errors, type errors are not reported. Semantic analysis stops at the first error, so one run reports at most one type error.
 
 ## Decision
 
@@ -15,4 +15,4 @@
 
 ## Consequences
 
-- Type errors appear only after save
+- Type errors appear only after save, one at a time

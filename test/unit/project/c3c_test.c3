@@ -69,15 +69,23 @@ fn void new_request_kills_the_running_process() @test
 	defer results.destroy();
 	project::Runner runner;
 	runner.start(mem, &deliver)!!;
+	// Native commands: on Windows `sh -c "exec ..."` leaves the child holding the output open.
+	$if env::WIN32:
+		String[] slow = { "ping", "-n", "6", "127.0.0.1" };
+		String[] fast = { "cmd", "/c", "echo second" };
+	$else
+		String[] slow = { "sh", "-c", "exec sleep 5" };
+		String[] fast = { "sh", "-c", "echo second" };
+	$endif
 	Clock start = clock::now();
-	runner.request({ "sh", "-c", "exec sleep 5" });
+	runner.request(slow);
 	thread::sleep_ms(50);
-	runner.request({ "sh", "-c", "echo second" });
+	runner.request(fast);
 	project::RunResult* r = results.pop()!!;
-	test::eq(r.output, "second\n");
+	test::eq(r.output.trim(), "second");
 	r.free();
 	test::@check(start.mark().to_ms() < 2000);
-	runner.request({ "sh", "-c", "exec sleep 5" });
+	runner.request(slow);
 	thread::sleep_ms(50);
 	runner.stop();   // kills the sleep
 	test::@check(start.mark().to_ms() < 2000);

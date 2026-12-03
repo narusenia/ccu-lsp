@@ -66,7 +66,18 @@ fn Target? target_at(syntax::Ast* ast, sz offset)
 	}
 	if (i < 0 || !is_name(toks[i].kind)) return NOT_FOUND~;
 	// shortcut: a module path segment (`io` of `io::printn`) resolves to nothing yet.
-	if (toks[i].kind == IDENT && i + 1 < toks.len && toks[i + 1].kind == SCOPE) return NOT_FOUND~;
+	if (is_path_segment(toks, i)) return NOT_FOUND~;
+	return target_of(ast, toks, i);
+}
+
+fn bool is_path_segment(syntax::Token[] toks, sz i) @inline @private
+	=> toks[i].kind == IDENT && i + 1 < toks.len && toks[i + 1].kind == SCOPE;
+
+<*
+ The name token `toks[i]` and its qualifiers.
+*>
+fn Target target_of(syntax::Ast* ast, syntax::Token[] toks, sz i) @private
+{
 	syntax::Span span = { toks[i].start, toks[i].len };
 	Target t = { .name = ast.text(span), .span = span, .kind = toks[i].kind, .path = path_before(ast, toks, i) };
 	if (!t.path.len && i >= 2 && toks[i - 1].kind == DOT)
@@ -272,14 +283,27 @@ fn void find_member(Context* c, Target* t, List{Resolved}* out) @private
 *>
 fn List{Resolved} resolve(String uri, syntax::Ast* ast, sz offset)
 {
+	Target? t = target_at(ast, offset);
+	if (catch t)
+	{
+		List{Resolved} out;
+		out.tinit();
+		return out;
+	}
+	return resolve_target(uri, ast, &t);
+}
+
+<*
+ The declarations the name `t` refers to; see `resolve`. Temp allocations: call inside @pool.
+*>
+fn List{Resolved} resolve_target(String uri, syntax::Ast* ast, Target* t) @private
+{
 	List{Resolved} out;
 	out.tinit();
-	Target? t = target_at(ast, offset);
-	if (catch t) return out;
-	Context c = context_at(uri, ast, offset);
+	Context c = context_at(uri, ast, t.span.start);
 	if (t.member)
 	{
-		find_member(&c, &t, &out);
+		find_member(&c, t, &out);
 		return out;
 	}
 	if (!t.path.len)

@@ -204,6 +204,7 @@ module app::box <Type>;
 struct Box { Type value; Type[] all; }
 fn Type Box.get(&self) => self.value;
 fn Box{Type}* Box.self_ptr(&self) => self;
+macro Type Box.@at(&self, sz i) @operator([]) => self.value;
 `;
 
 <*
@@ -250,6 +251,13 @@ fn void inferred_members() @test
 		r = complete(string::tformat(head, "Mark m;\n\tm.|"));
 		test::eq(kind(r, "x"), 5);
 		test::eq(item(r, "len"), null);
+		// foreach variables without a type, and `[]` through `@operator([])`.
+		test::eq(kind(complete(string::tformat(head, "Point[] ps;\n\tforeach (q : ps) { q.| }")), "x"), 5);
+		test::eq(kind(complete(string::tformat(head, "Point[] ps;\n\tforeach (i, q : ps) { q.| }")), "x"), 5);
+		test::eq(kind(complete(string::tformat(head, "foreach (&q : ln.ends) { q.| }")), "len"), 2);
+		test::eq(items(complete(string::tformat(head, "Point[] ps;\n\tforeach (i, q : ps) { i.| }"))).get_len(), 0);
+		test::eq(kind(complete(string::tformat(head, "Box{Point} b;\n\tb[0].|")), "x"), 5);
+		test::eq(kind(complete(string::tformat(head, "Box{Point} b;\n\tforeach (q : b) { q.| }")), "y"), 5);
 		// Interfaces and any.
 		test::eq(kind(complete(string::tformat(head, "sh.|")), "area"), 3);   // interface methods have no receiver type
 		test::eq(kind(complete(string::tformat(head, "a.|")), "area"), 3);
@@ -311,6 +319,8 @@ fn void completes_from_the_stdlib() @test
 		r = complete("module t;\nimport std::collections::list;\nfn void main() { List{String} l; l.get(0).tr| }\n");
 		test::eq(kind(r, "trim"), 2);
 		test::eq(kind(complete("module t;\nimport std::collections::list;\nfn void main() { List{int} l; l.pu| }\n"), "push"), 2);
+		r = complete("module t;\nimport std::collections::list;\nfn void main() { List{String} l; foreach (s : l) { s.tr| } }\n");
+		test::eq(kind(r, "trim"), 2);
 		r = complete("module t;\nimport std::io;\nfn void main() { | }\n");
 		test::eq(items(r).get_len(), index::MAX_CANDIDATES);
 		test::eq(r.get_bool("isIncomplete")!!, true);

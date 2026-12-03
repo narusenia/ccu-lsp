@@ -1,5 +1,5 @@
 module ccu::project;
-import std::io, std::os::process, std::os::env, std::encoding::json, std::collections::list, std::collections::object;
+import std::io, std::os::process, std::os::env, std::encoding::json, std::collections::list, std::collections::object, ccu::index;
 import std::compression::zip, ccu::lsp;
 
 <*
@@ -111,7 +111,7 @@ fn void add_project(Allocator alloc, String root, List{String}* out) @private
 
 fn void add_entry(Allocator alloc, String root, String entry, List{String}* out) @private
 {
-	String full = entry.starts_with("/") ? entry : string::tformat("%s/%s", root, entry);
+	String full = index::is_absolute_path(entry) ? entry : string::tformat("%s/%s", root, entry);
 	if (full.ends_with("/**"))
 	{
 		add_dir(alloc, full[:full.len - 3], true, out);
@@ -136,7 +136,7 @@ fn void add_entry(Allocator alloc, String root, String entry, List{String}* out)
  The sources of the `.c3l` libraries the project depends on: for each name in `dependencies`
  of `<root>/project.json`, the library in `dependency-search-paths` (default: the root) whose
  manifest `provides` it. A directory library is read in place; a zipped one is extracted to
- `<TMPDIR>/ccu-lsp/c3l/<file name>` so that go to definition opens real files.
+ `<TMPDIR or TEMP>/ccu-lsp/c3l/<file name>` so that go to definition opens real files.
  shortcut: target-level `dependencies` and `--lib` are not read; every source file of a
  library is indexed, not only its manifest `sources`.
 
@@ -163,7 +163,7 @@ fn void add_libraries(Allocator alloc, String root, List{String}* out) @private
 	if (!dirs.len()) dirs.push(".");
 	foreach (dir : dirs)
 	{
-		String full = dir.starts_with("/") ? dir : string::tformat("%s/%s", root, dir);
+		String full = index::is_absolute_path(dir) ? dir : string::tformat("%s/%s", root, dir);
 		Path? base = path::tnew(full);
 		if (catch base) continue;
 		PathList? entries = path::ls(tmem, base);
@@ -227,8 +227,9 @@ fn void add_library(Allocator alloc, String lib, String[] deps, List{String}* ou
 	foreach (d : deps) if (d == provides) wanted = true;
 	if (!wanted) return;
 	if (is_dir) return add_dir(alloc, lib, true, out);
-	String tmp = env::tget_var("TMPDIR") ?? "/tmp";
-	String dest = string::tformat("%s/ccu-lsp/c3l/%s", tmp.trim_right("/"), lib[(lib.rindex_of_char('/') ?? -1) + 1..]);
+	String tmp = index::normalize_path(tmem, env::tget_var("TMPDIR") ?? env::tget_var("TEMP") ?? "/tmp");   // TEMP on Windows
+	String name = index::normalize_path(tmem, lib);
+	String dest = string::tformat("%s/ccu-lsp/c3l/%s", tmp.trim_right("/"), name[(name.rindex_of_char('/') ?? -1) + 1..]);
 	if (catch err = archive.extract(dest)) return lsp::log(WARN, "cannot extract library %s to %s: %s", lib, dest, err);
 	add_dir(alloc, dest, true, out);
 }

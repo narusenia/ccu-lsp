@@ -32,6 +32,16 @@ fn Object* signature_help(Object* params)
 	{
 		Object* param = object::new_obj(tmem);
 		param.set("label", ast.text(p.span).trim());   // a substring of the signature label
+		if (d.doc)
+		{
+			foreach (dp : d.doc.params)
+			{
+				if (dp.name != p.name || !dp.description.len) continue;
+				String text = ast.text(dp.description).trim();
+				if (text.len >= 2 && text[0] == '"' && text[^1] == '"') text = text[1:text.len - 2];
+				param.set("documentation", text);
+			}
+		}
 		list.push_object(param);
 	}
 	Object* result = object::new_obj(tmem);

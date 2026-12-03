@@ -117,6 +117,13 @@ if c then
 
   check("sample: definition of an imported type", definition_file(c, pos_of("Circle")):match("shapes%.c3$") ~= nil)
   check("sample: definition of a method", definition_file(c, pos_of("area", 1)):match("shapes%.c3$") ~= nil)
+  local cp = pos_of("Circle")
+  local st = {}
+  vim.wait(3000, function()
+    st = vim.lsp.semantic_tokens.get_at_pos(0, cp.line, cp.character) or {}
+    return #st > 0
+  end)
+  check("sample: semantic token of an imported type", st[1] ~= nil and st[1].type == "struct", st[1] and st[1].type or "none")
   check("sample: definition into the standard library", definition_file(c, pos_of("printfn", 1)):match("/lib/std/io/") ~= nil)
   local h = hover_text(c, pos_of("area", 1))
   check("sample: hover shows signature and doc", h:find("fn double Circle.area", 1, true) ~= nil and h:find("The area of the circle.", 1, true) ~= nil)
@@ -183,6 +190,11 @@ if c then
   check("stdlib: inlay hints", hn > 10, hn .. " hints in " .. hms .. " ms")
   local folds = request(c, "textDocument/foldingRange", nil) or {}
   check("stdlib: folding ranges", #folds > 50, #folds .. " ranges")
+  local t2 = vim.uv.hrtime()
+  local sr = request(c, "textDocument/semanticTokens/full", nil)
+  local sms = math.floor((vim.uv.hrtime() - t2) / 1e6)
+  local sn = sr and sr.data and #sr.data / 5 or 0
+  check("stdlib: semantic tokens", sn > 500, sn .. " tokens in " .. sms .. " ms")
   local p = type_line(pos.line + 1, "\tself.")
   check("stdlib: completion of self members", labels(c, p)["size"] == true)
   remove_line(p.line)

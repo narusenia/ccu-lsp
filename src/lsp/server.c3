@@ -37,6 +37,10 @@ struct Server
 	ExitFn on_exit;                            // set by main, may be null
 }
 
+// The semantic token legend; the order matches index::SemanticKind and its modifier bits.
+const String[] SEMANTIC_TOKEN_TYPES = { "namespace", "type", "struct", "enum", "interface", "parameter", "variable", "property", "enumMember", "function", "method", "macro", "decorator" };
+const String[] SEMANTIC_TOKEN_MODIFIERS = { "declaration", "readonly" };
+
 <*
  The server capability that announces a request method, or "" if none is needed.
 *>
@@ -54,6 +58,7 @@ fn String capability_of(String method) @private
 		case "textDocument/rename": return "renameProvider";
 		case "textDocument/foldingRange": return "foldingRangeProvider";
 		case "textDocument/inlayHint": return "inlayHintProvider";
+		case "textDocument/semanticTokens/full": return "semanticTokensProvider";
 		default: return "";
 	}
 }
@@ -383,6 +388,16 @@ fn Object* Server.initialize(&self, Object* params)
 			Object* triggers = help.set("triggerCharacters", object::new_array(tmem));
 			triggers.push("(");
 			triggers.push(",");
+		}
+		else if (cap == "semanticTokensProvider")
+		{
+			Object* tokens = caps.set(cap, object::new_obj(tmem));
+			Object* legend = tokens.set("legend", object::new_obj(tmem));
+			Object* types = legend.set("tokenTypes", object::new_array(tmem));
+			foreach (t : SEMANTIC_TOKEN_TYPES) types.push(t);
+			Object* mods = legend.set("tokenModifiers", object::new_array(tmem));
+			foreach (m : SEMANTIC_TOKEN_MODIFIERS) mods.push(m);
+			tokens.set("full", true);
 		}
 		else if (cap.len)
 		{

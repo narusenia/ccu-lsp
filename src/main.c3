@@ -24,6 +24,7 @@ fn int main(String[] args)
 	server.requests.set("textDocument/rename", &features::rename);
 	server.requests.set("textDocument/foldingRange", &features::folding_range);
 	server.requests.set("textDocument/inlayHint", &features::inlay_hint);
+	server.requests.set("textDocument/semanticTokens/full", &features::semantic_tokens_full);
 	return server.run();
 }
 

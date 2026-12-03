@@ -175,6 +175,8 @@ if c then
   local has = false
   for _, s in ipairs(ws) do if s.name == "printfn" then has = true end end
   check("stdlib: workspace symbols", has, #ws .. " found")
+  local folds = request(c, "textDocument/foldingRange", nil) or {}
+  check("stdlib: folding ranges", #folds > 50, #folds .. " ranges")
   local p = type_line(pos.line + 1, "\tself.")
   check("stdlib: completion of self members", labels(c, p)["size"] == true)
   remove_line(p.line)

@@ -1,0 +1,7 @@
+# foldingRange of an open document: its doc contract and its function.
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/sample","initializationOptions":{"stdlibPath":"$STDLIB","diagnostics":{"onSave":false}}}}
+< {"id":1,"result":{"capabilities":{"foldingRangeProvider":true}}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3","languageId":"c3","version":1,"text":"module sample;\nimport std::io, sample::shapes;\n\n<*\n Entry.\n*>\nfn void main()\n{\n\tio::printn(\"x\");\n}\n"}}}
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/foldingRange","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"}}}
+< {"id":2,"result":[{"startLine":3,"endLine":5,"kind":"comment"},{"startLine":6,"endLine":9}]}

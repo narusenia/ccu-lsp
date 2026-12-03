@@ -126,6 +126,12 @@ if c then
   local refs = request(c, "textDocument/references", pos_of("area", 1), { includeDeclaration = true })
   check("sample: references across files", refs ~= nil and #refs == 2, refs and #refs .. " found" or "none")
 
+  local rp = { textDocument = vim.lsp.util.make_text_document_params(0), position = pos_of("area", 1), newName = "surface" }
+  local rn = c:request_sync("textDocument/rename", rp, 5000, 0)
+  local files = 0
+  for _ in pairs(rn and rn.result and rn.result.changes or {}) do files = files + 1 end
+  check("sample: rename across files", files == 2, files .. " files")
+
   local ws = c:request_sync("workspace/symbol", { query = "circl" }, 5000, 0)
   ws = ws and ws.result or {}
   check("sample: workspace symbols", #ws == 1 and ws[1].name == "Circle", #ws .. " found")

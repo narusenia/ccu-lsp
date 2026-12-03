@@ -83,9 +83,9 @@ Gaps accepted for v0.2. Each entry names where it would be fixed.
 
 ## Semantic tokens (REQ-FEAT-003)
 
-- Only names are classified; keywords, literals and comments are left to the editor's syntax highlighting
-- A name that does not resolve gets no token, except type names (`Foo`, `$Type`); `@name` is skipped because it may be a built-in attribute. Bare enum values (`RED` for `Color.RED`), designators (`.x = 1`) and members of unresolved receivers are not highlighted
-- Only `semanticTokens/full`; no `range` or `full/delta`. Interface methods are reported as functions
+- Comments get no token (the lexer skips them), nor do multi-line string literals
+- A name that does not resolve gets no token, except type names (`Foo`, `$Type`), attributes of declarations, and bare enum values (`RED`), which are matched by name against the enums of the visible modules (of the last module of the file). `@name` elsewhere, designators (`.x = 1`) and members of unresolved receivers are not highlighted
+- No `full/delta`. Interface methods are methods only where they resolve to the same file; elsewhere they are functions
 
 ## Tests
 

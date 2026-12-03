@@ -7,6 +7,8 @@ import std::collections::list, ccu::syntax;
 struct Target
 {
 	String name;
+	syntax::Span span;  // of the name token
+	syntax::TokenKind kind;
 	String path;        // `io` of `io::printn`, or ""
 	bool member;        // follows a '.'
 	sz dot;             // the token index of that '.'
@@ -65,7 +67,8 @@ fn Target? target_at(syntax::Ast* ast, sz offset)
 	if (i < 0 || !is_name(toks[i].kind)) return NOT_FOUND~;
 	// shortcut: a module path segment (`io` of `io::printn`) resolves to nothing yet.
 	if (toks[i].kind == IDENT && i + 1 < toks.len && toks[i + 1].kind == SCOPE) return NOT_FOUND~;
-	Target t = { .name = ast.text({ toks[i].start, toks[i].len }), .path = path_before(ast, toks, i) };
+	syntax::Span span = { toks[i].start, toks[i].len };
+	Target t = { .name = ast.text(span), .span = span, .kind = toks[i].kind, .path = path_before(ast, toks, i) };
 	if (!t.path.len && i >= 2 && toks[i - 1].kind == DOT)
 	{
 		t.member = true;

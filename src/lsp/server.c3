@@ -51,6 +51,7 @@ fn String capability_of(String method) @private
 		case "textDocument/signatureHelp": return "signatureHelpProvider";
 		case "textDocument/references": return "referencesProvider";
 		case "workspace/symbol": return "workspaceSymbolProvider";
+		case "textDocument/rename": return "renameProvider";
 		default: return "";
 	}
 }
@@ -369,6 +370,10 @@ fn Object* Server.initialize(&self, Object* params)
 			Object* triggers = completion.set("triggerCharacters", object::new_array(tmem));
 			triggers.push(".");
 			triggers.push(":");
+		}
+		else if (cap == "renameProvider")
+		{
+			caps.set(cap, object::new_obj(tmem)).set("prepareProvider", self.requests.has_key("textDocument/prepareRename"));
 		}
 		else if (cap == "signatureHelpProvider")
 		{

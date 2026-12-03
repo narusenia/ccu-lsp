@@ -20,6 +20,8 @@ fn int main(String[] args)
 	server.requests.set("textDocument/signatureHelp", &features::signature_help);
 	server.requests.set("textDocument/references", &features::references);
 	server.requests.set("workspace/symbol", &features::workspace_symbol);
+	server.requests.set("textDocument/prepareRename", &features::prepare_rename);
+	server.requests.set("textDocument/rename", &features::rename);
 	return server.run();
 }
 

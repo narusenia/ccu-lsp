@@ -53,3 +53,30 @@ fn List{Location} references(String uri, syntax::Ast* ast, sz offset, bool inclu
 	}
 	return out;
 }
+
+<*
+ The name at `offset` when it can be renamed: it resolves to a declaration. Temp allocations: call inside @pool.
+*>
+fn syntax::Span? rename_span(String uri, syntax::Ast* ast, sz offset)
+{
+	Target t = target_at(ast, offset)!;
+	if (!resolve(uri, ast, offset).len()) return NOT_FOUND~;
+	return t.span;
+}
+
+<*
+ The names to replace to rename the declaration at `offset` to `new_name`, the declaration first.
+ Fails when nothing resolves there or `new_name` is not a single name of the same kind
+ (`foo` stays a lowercase name, `Foo` a type name, `FOO` a constant, `@foo` a macro name).
+ Temp allocations: call inside @pool.
+*>
+fn List{Location}? rename_locations(String uri, syntax::Ast* ast, sz offset, String new_name)
+{
+	Target t = target_at(ast, offset)!;
+	syntax::Lexed lexed = syntax::lex(tmem, new_name);
+	syntax::Token[] toks = lexed.tokens.array_view();
+	if (lexed.errors.len() || toks.len != 2 || toks[0].kind != t.kind || toks[0].len != new_name.len) return NOT_FOUND~;
+	List{Location} out = references(uri, ast, offset, true);
+	if (!out.len()) return NOT_FOUND~;
+	return out;
+}

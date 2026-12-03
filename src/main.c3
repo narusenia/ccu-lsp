@@ -1,8 +1,13 @@
 module ccu;
-import std::io, std::time, std::collections::list, std::collections::object, ccu::lsp, ccu::index, ccu::features, ccu::project;
+import std::io, std::os::win32, std::time, std::collections::list, std::collections::object, ccu::lsp, ccu::index, ccu::features, ccu::project;
 
 fn int main(String[] args)
 {
+	$if env::WIN32:
+		// Binary stdio: text mode would turn the "\r\n" of message headers into "\r\r\n".
+		win32::_setmode(0, 0x8000);   // _O_BINARY
+		win32::_setmode(1, 0x8000);
+	$endif
 	lsp::log_init_from_env();
 	index::init_documents();
 	defer index::free_documents();

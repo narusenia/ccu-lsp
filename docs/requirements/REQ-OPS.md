@@ -98,7 +98,7 @@ End-to-end checks in Neovim are manual: they are the "done when" conditions of t
 ### Description
 
 - `project.json` at the repository root defines the executable target `ccu-lsp`; `mise run build` runs `c3c build`.
-- Pushing a version tag makes GitHub Actions build release binaries for macOS (arm64, x86_64) and Linux (x86_64) and attach them to a GitHub Release. CI checks that Windows builds; no Windows binary is attached (best effort).
+- Pushing a version tag makes GitHub Actions build release binaries for macOS (arm64, x86_64), Linux (x86_64) and Windows (x86_64) and attach them to a GitHub Release. CI runs the unit and protocol tests on all three operating systems.
 - Users install a release binary directly or with mise's `github:` backend.
 - The README has a Neovim setup example using `vim.lsp.config`. Registering with nvim-lspconfig comes after v0.1. No editor extensions (VS Code, etc.).
 
@@ -106,6 +106,7 @@ End-to-end checks in Neovim are manual: they are the "done when" conditions of t
 
 - [x] `mise run build` produces the `ccu-lsp` binary
 - [x] A tag push publishes the three release binaries
+- [ ] A tag push also publishes the Windows binary, and CI runs the tests on Windows
 - [x] The README's Neovim example starts the server
 
 ### Dependencies

@@ -18,7 +18,7 @@ A Language Server Protocol server for [C3](https://c3-lang.org), written in C3. 
 | Item | Support |
 |---|---|
 | C3 | c3c 0.8.x |
-| OS | macOS, Linux; Windows best effort |
+| OS | macOS, Linux, Windows |
 | Editor | Any LSP client; tested with Neovim |
 
 ## Features
@@ -44,7 +44,7 @@ The project's sources (`sources` in `project.json`, or every `.c3` file under th
 
 ## Install
 
-Download a binary for macOS (arm64, x86_64) or Linux (x86_64) from the [releases](https://github.com/narusenia/ccu-lsp/releases) and put `ccu-lsp` on your `PATH`, or build from source with [mise](https://mise.jdx.dev):
+Download a binary for macOS (arm64, x86_64), Linux (x86_64) or Windows (x86_64) from the [releases](https://github.com/narusenia/ccu-lsp/releases) and put `ccu-lsp` on your `PATH`, or build from source with [mise](https://mise.jdx.dev):
 
 ```sh
 mise install          # pinned c3c

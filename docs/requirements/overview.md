@@ -20,7 +20,7 @@ Decisions and their reasons are recorded in `docs/adr/`.
 - Project and standard library resolution, compiler diagnostics through `c3c` (`REQ-PROJ`)
 - A C3 agent skill, rules and evals (`REQ-AI`)
 - C3 language version: c3c 0.8.x only
-- Platforms: macOS and Linux (supported), Windows (builds; best effort)
+- Platforms: macOS, Linux and Windows (x86_64)
 - Reference editor for testing: Neovim
 
 ### Out of scope

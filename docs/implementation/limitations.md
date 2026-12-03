@@ -43,9 +43,8 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 
 ## Signature help (REQ-FEAT-002)
 
-- Named arguments (`f(b: 1, ...)`) are counted by position
-- Only the declaration's description is returned, not the `@param` text of each parameter
 - Nothing is shown inside an initializer (`{ ... }`) or a subscript within the arguments
+- After a named argument, an argument without a name is counted by position
 
 ## References (REQ-FEAT-002)
 

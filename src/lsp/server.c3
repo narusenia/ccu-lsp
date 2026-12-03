@@ -38,7 +38,7 @@ struct Server
 }
 
 // The semantic token legend; the order matches index::SemanticKind and its modifier bits.
-const String[] SEMANTIC_TOKEN_TYPES = { "namespace", "type", "struct", "enum", "interface", "parameter", "variable", "property", "enumMember", "function", "method", "macro", "decorator" };
+const String[] SEMANTIC_TOKEN_TYPES = { "namespace", "type", "struct", "enum", "interface", "parameter", "variable", "property", "enumMember", "function", "method", "macro", "decorator", "keyword", "string", "number" };
 const String[] SEMANTIC_TOKEN_MODIFIERS = { "declaration", "readonly" };
 
 <*
@@ -398,6 +398,7 @@ fn Object* Server.initialize(&self, Object* params)
 			Object* mods = legend.set("tokenModifiers", object::new_array(tmem));
 			foreach (m : SEMANTIC_TOKEN_MODIFIERS) mods.push(m);
 			tokens.set("full", true);
+			tokens.set("range", self.requests.has_key("textDocument/semanticTokens/range"));
 		}
 		else if (cap.len)
 		{

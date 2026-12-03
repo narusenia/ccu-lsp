@@ -65,7 +65,8 @@ fn void save_replaces_syntax_errors_and_clears_stale_files() @test
 
 		features::c3c_finished(result(string::tformat(
 			"> BEGINLSP\n> LSPERR|error|\"%s\"|2|26|\"It is not possible to cast 'int' to 'String'.\"\n"
-			"> LSPERR|warn|\"%s\"|2|15|\"'é' is deprecated.\"\n> ENDLSP-ERROR\n", a, b)), true);
+			"> LSPERR|warn|\"%s\"|2|15|\"'é' is deprecated.\"\n> ENDLSP-ERROR\n",
+			a.treplace("\\", "\\\\"), b.treplace("\\", "\\\\"))), true);   // c3c escapes `\` of Windows paths
 		Object* da = last_diagnostics(w.str_view(), uri_a);
 		test::eq(da.get_len(), 1);
 		Object* d = da.get_at(0);

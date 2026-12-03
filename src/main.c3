@@ -18,6 +18,7 @@ fn int main(String[] args)
 	server.requests.set("textDocument/hover", &features::hover);
 	server.requests.set("textDocument/completion", &features::completion);
 	server.requests.set("textDocument/signatureHelp", &features::signature_help);
+	server.requests.set("textDocument/references", &features::references);
 	return server.run();
 }
 

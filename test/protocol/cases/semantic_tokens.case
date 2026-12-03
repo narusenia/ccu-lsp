@@ -1,7 +1,9 @@
-# semanticTokens/full: module paths, an imported struct, a local, a standard library function.
+# semanticTokens full and range: the legend, a method type (10) for `c.area`, and line 5 alone for the range. Arrays match loosely; the exact encoding is checked in the unit test.
 > {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/sample","initializationOptions":{"stdlibPath":"$STDLIB","diagnostics":{"onSave":false}}}}
-< {"id":1,"result":{"capabilities":{"semanticTokensProvider":{"legend":{"tokenModifiers":["declaration","readonly"]},"full":true}}}}
+< {"id":1,"result":{"capabilities":{"semanticTokensProvider":{"legend":{"tokenTypes":["keyword","string","number"],"tokenModifiers":["declaration","readonly"]},"full":true,"range":true}}}}
 > {"jsonrpc":"2.0","method":"initialized","params":{}}
 > {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3","languageId":"c3","version":1,"text":"module sample;\nimport std::io, sample::shapes;\n\nfn void main()\n{\n\tCircle c;\n\tio::printn(c.area());\n}\n"}}}
 > {"jsonrpc":"2.0","id":2,"method":"textDocument/semanticTokens/full","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"}}}
-< {"id":2,"result":{"data":[0,7,6,0,0,1,7,3,0,0,0,5,2,0,0,0,4,6,0,0,0,8,6,0,0,2,8,4,9,1,2,1,6,2,0,0,7,1,6,1,1,1,2,0,0,0,4,6,9,0,0,7,1,6,0,0,2,4,10,0]}}
+< {"id":2,"result":{"data":[10]}}
+> {"jsonrpc":"2.0","id":3,"method":"textDocument/semanticTokens/range","params":{"textDocument":{"uri":"file://$FIXTURES/sample/src/main.c3"},"range":{"start":{"line":5,"character":0},"end":{"line":6,"character":0}}}}
+< {"id":3,"result":{"data":[5,1,6,2,0]}}

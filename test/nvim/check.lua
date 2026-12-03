@@ -93,6 +93,13 @@ if c then
   vim.wait(3000, function() return #vim.diagnostic.get(0) == 0 end)
   check("sample: syntax error cleared", #vim.diagnostic.get(0) == 0)
 
+  p = type_line(6, "\tc.aera();")
+  vim.wait(3000, function() return #vim.diagnostic.get(0) > 0 end)
+  d = vim.diagnostic.get(0)[1]
+  check("sample: unknown member reported without saving", d ~= nil and d.message:find("Circle.aera", 1, true) ~= nil, d and d.message or "none")
+  remove_line(p.line)
+  vim.wait(3000, function() return #vim.diagnostic.get(0) == 0 end)
+
   vim.api.nvim_buf_set_lines(0, 6, 7, false, { "\tString a = c.area();" })
   vim.cmd("silent write")
   vim.wait(8000, function() return #vim.diagnostic.get(0) > 0 end)

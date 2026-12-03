@@ -50,6 +50,7 @@ fn String capability_of(String method) @private
 		case "textDocument/completion": return "completionProvider";
 		case "textDocument/signatureHelp": return "signatureHelpProvider";
 		case "textDocument/references": return "referencesProvider";
+		case "workspace/symbol": return "workspaceSymbolProvider";
 		default: return "";
 	}
 }

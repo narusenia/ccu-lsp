@@ -192,3 +192,24 @@ fn bool has_disk_source_in(String dir)
 	}
 	return false;
 }
+
+<*
+ The indexed top-level declarations (including methods) whose name contains `query`, ignoring
+ ASCII case; at most MAX_CANDIDATES (workspace/symbol has no way to say more matched).
+ Temp allocations: call inside @pool.
+*>
+fn List{Symbol} symbols_matching(String query)
+{
+	List{Symbol} out;
+	out.tinit();
+	String needle = query.to_lower_copy(tmem);
+	symbols.@each(; String name, List{Symbol} list)
+	{
+		// The body is inlined: `return` here would leave symbols_matching.
+		if (name.to_lower_copy(tmem).contains(needle))
+		{
+			foreach (s : list) if (out.len() < MAX_CANDIDATES) out.push(s);
+		}
+	};
+	return out;
+}

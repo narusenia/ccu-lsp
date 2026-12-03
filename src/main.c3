@@ -19,6 +19,7 @@ fn int main(String[] args)
 	server.requests.set("textDocument/completion", &features::completion);
 	server.requests.set("textDocument/signatureHelp", &features::signature_help);
 	server.requests.set("textDocument/references", &features::references);
+	server.requests.set("workspace/symbol", &features::workspace_symbol);
 	return server.run();
 }
 

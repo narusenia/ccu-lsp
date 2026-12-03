@@ -1,0 +1,7 @@
+{
+  "langrev": "1",
+  "sources": ["src/**"],
+  "dependency-search-paths": ["lib"],
+  "dependencies": ["mathx", "dirlib"],
+  "targets": { "with_lib": { "type": "executable" } }
+}

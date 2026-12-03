@@ -1,0 +1,4 @@
+{
+  "provides": "dirlib",
+  "sources": ["src/**"]
+}

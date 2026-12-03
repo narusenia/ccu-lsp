@@ -75,3 +75,34 @@ fn void sources_from_project_json() @test => @pool()
 	test::eq(rel[3], "src/a.c3");
 	test::eq(rel[4], "src/deep/b.c3");
 }
+
+fn void library_names_of_dependency_entries() @test
+{
+	test::eq(project::library_name("mathx"), "mathx");
+	test::eq(project::library_name("c3lang/sqlite3@1.0.0"), "sqlite3");
+	test::eq(project::library_name("https://example.com:c3lang/sqlite3@1.0.0:abcd"), "sqlite3");
+}
+
+<*
+ test/fixtures/with_lib depends on a zipped library (mathx.c3l) and a directory one (dirlib.c3l);
+ lib/unused.c3l is not a dependency.
+*>
+fn void finds_sources_of_dependency_libraries() @test
+{
+	@pool()
+	{
+		List{String} files = project::find_library_sources(tmem, "test/fixtures/with_lib");
+		test::eq(files.len(), 2);
+		bool zipped;
+		bool dir;
+		foreach (f : files)
+		{
+			if (f.ends_with("/ccu-lsp/c3l/mathx.c3l/mathx.c3")) zipped = true;
+			if (f == "test/fixtures/with_lib/lib/dirlib.c3l/src/greet.c3") dir = true;
+		}
+		test::@check(zipped, "the zipped library is extracted: %s", files);
+		test::@check(dir, "the directory library is read in place: %s", files);
+		test::@check(file::is_file(files[0]) && file::is_file(files[1]));
+		test::eq(project::find_library_sources(tmem, "test/fixtures/sample").len(), 0);
+	};
+}

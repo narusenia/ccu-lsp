@@ -1,0 +1,4 @@
+{
+  "provides": "unused",
+  "sources": ["*.c3"]
+}

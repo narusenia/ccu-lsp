@@ -1,0 +1,12 @@
+# Symbols of .c3l dependencies resolve: a directory library (definition) and a zipped one (member completion), with no own diagnostics.
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/with_lib","initializationOptions":{"stdlibPath":"$STDLIB","diagnostics":{"onSave":false}}}}
+< {"id":1,"result":{}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","method":"textDocument/didOpen","params":{"textDocument":{"uri":"file://$FIXTURES/with_lib/src/main.c3","languageId":"c3","version":1,"text":"module app;\nimport std::io, mathx, dirlib;\n\nfn void main()\n{\n\tVec2 v = { 1, 2 };\n\tio::printfn(\"%d %d %s\", mathx::square(3), v.dot(v), dirlib::greeting());\n}\n"}}}
+< {"method":"textDocument/publishDiagnostics","params":{"uri":"file://$FIXTURES/with_lib/src/main.c3","diagnostics":[]}}
+> {"jsonrpc":"2.0","id":2,"method":"textDocument/definition","params":{"textDocument":{"uri":"file://$FIXTURES/with_lib/src/main.c3"},"position":{"line":6,"character":64}}}
+< {"id":2,"result":[{"uri":"file://$FIXTURES/with_lib/lib/dirlib.c3l/src/greet.c3","range":{"start":{"line":2,"character":10}}}]}
+> {"jsonrpc":"2.0","id":3,"method":"textDocument/completion","params":{"textDocument":{"uri":"file://$FIXTURES/with_lib/src/main.c3"},"position":{"line":6,"character":47}}}
+< {"id":3,"result":{"items":[{"label":"dot"}]}}
+> {"jsonrpc":"2.0","id":4,"method":"textDocument/hover","params":{"textDocument":{"uri":"file://$FIXTURES/with_lib/src/main.c3"},"position":{"line":6,"character":33}}}
+< {"id":4,"result":{"contents":{"kind":"markdown","value":"```c3\nfn int square(int x)\n```\n\nSquares a number."}}}

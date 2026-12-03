@@ -5,6 +5,8 @@ import ccu::lsp, ccu::index, ccu::features;
 const String LIB = `module app::util;
 <*
  Adds.
+ @param a : "the first"
+ @param b : "the second"
 *>
 fn int add(int a, int b) => a + b;
 fn void log(String format, args...) {}
@@ -56,6 +58,12 @@ fn void signature_help() @test
 		test::eq(ps.get_len(), 2);
 		test::eq(ps.get_at(1).get_string("label")!!, "int b");
 		test::eq(active(r), 1);
+		test::eq(ps.get_at(1).get_string("documentation")!!, "the second");
+		// Named arguments pick their parameter.
+		test::eq(active(help("add(b: 1, |")), 1);
+		test::eq(active(help("add(b: |")), 1);
+		test::eq(active(help("add(1, a: 2 + |")), 0);
+		test::eq(active(help("add(p.x > 0 ? 1 : |")), 0);
 		test::eq(active(help("add(|")), 0);
 		test::eq(active(help("util::add(|1, 2);")), 0);
 		// Nested calls and brackets inside arguments.

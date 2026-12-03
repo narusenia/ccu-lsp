@@ -250,13 +250,29 @@ fn void add_child_members(List{Member}* out, Resolved type, Binding[] bindings, 
 	}
 }
 
+<*
+ True when `d` is a method of type `type_name`: declared on the type or on a plain alias of it
+ (`alias LinkedHashMap = OrderedMap;` then `fn LinkedHashMap.init`).
+*>
+fn bool owns(String type_name, syntax::Decl* d) @private
+{
+	if (!d.parent.span.len) return false;
+	if (d.parent.name == type_name) return true;
+	foreach (s : symbols_named(d.parent.name))
+	{
+		syntax::Decl* a = s.decl;
+		if (a.kind == ALIAS && !a.params.len() && a.value.len && a.type.name == type_name) return true;
+	}
+	return false;
+}
+
 fn void add_methods(List{Member}* out, String type_name, Binding[] bindings, Ty* owner, String name, bool prefix) @private
 {
 	if (!prefix)
 	{
 		foreach (s : symbols_named(name))
 		{
-			if (s.decl.parent.name == type_name) out.push({ { s.decl, s.source.ast, s.source.uri }, bindings, owner });
+			if (owns(type_name, s.decl)) out.push({ { s.decl, s.source.ast, s.source.uri }, bindings, owner });
 		}
 		return;
 	}
@@ -266,7 +282,7 @@ fn void add_methods(List{Member}* out, String type_name, Binding[] bindings, Ty*
 		{
 			foreach (s : list)
 			{
-				if (s.decl.parent.name == type_name) out.push({ { s.decl, s.source.ast, s.source.uri }, bindings, owner });
+				if (owns(type_name, s.decl)) out.push({ { s.decl, s.source.ast, s.source.uri }, bindings, owner });
 			}
 		}
 	};

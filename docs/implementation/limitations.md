@@ -25,7 +25,8 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 
 ## Type inference (REQ-CORE-006)
 
-- Not inferred: `foreach` variables without a written type, results of overloaded operators (`list[0]` on a `List`), function pointer calls, macro results without a written return type, `$typeof`
+- Not inferred: the index variable of `foreach (i, x : ...)`, overloaded operators other than `[]` (`@operator([])`), function pointer calls, macro results without a written return type, `$typeof`
+- A `foreach` variable is not inferred while a body without braces does not parse (`foreach (x : list) x.`): the whole statement is dropped; a `{ }` body recovers
 - Receivers in broken statements are read from tokens: names, `.member`, calls, subscripts, groups, `!`/`!!` and string literals; casts and initializers are only inferred through a `var` initializer
 - A type alias of a pointer or array type (`alias PtrFoo = Foo*`) has no members
 - Interface methods are completed with the Function kind: they have no receiver type
@@ -49,7 +50,7 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 ## References (REQ-FEAT-002)
 
 - Module path segments (`io` of `io::printn`) do not resolve, so modules have no references
-- Uses that type inference cannot follow (a member of an untyped `foreach` variable) are missed
+- Uses that type inference cannot follow (see Type inference) are missed
 - Only indexed sources are searched
 
 ## Workspace symbols (REQ-FEAT-002)

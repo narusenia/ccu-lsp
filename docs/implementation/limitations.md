@@ -70,6 +70,11 @@ Gaps accepted for v0.2. Each entry names where it would be fixed.
 - Refused when an edit would fall outside the workspace root and the open documents (standard library, extracted `.c3l` libraries); without a workspace root only open documents are edited
 - The new name must lex as one name of the same kind; clashes with existing names are not checked
 
+## Folding ranges (REQ-FEAT-003)
+
+- Comments other than doc contracts, `$if` blocks, initializers and multi-line expressions are not folded
+- A range ends on the line of its closing `}`
+
 ## Tests
 
 - `mise run check:memory` (2000 edits, REQ-CORE-005) is run by hand, not by `mise run test` or CI; it needs `python3` and measures the malloc heap on macOS, RSS elsewhere

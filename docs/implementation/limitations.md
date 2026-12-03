@@ -75,6 +75,12 @@ Gaps accepted for v0.2. Each entry names where it would be fixed.
 - Comments other than doc contracts, `$if` blocks, initializers and multi-line expressions are not folded
 - A range ends on the line of its closing `}`
 
+## Inlay hints (REQ-FEAT-003)
+
+- Types are shown only for untyped variables (`var x = ...`, `foreach` variables) whose type inference succeeds, as written in the declaring source (no alias resolution)
+- Parameter names are not shown for named or variadic arguments, `$`/`#` parameters, or an argument that is a name equal to the parameter's; macro trailing bodies and lambdas inside expressions are entered, statements of `$if` branches too
+- Hints are not resolved lazily (`inlayHint/resolve`) and carry no tooltip or location
+
 ## Tests
 
 - `mise run check:memory` (2000 edits, REQ-CORE-005) is run by hand, not by `mise run test` or CI; it needs `python3` and measures the malloc heap on macOS, RSS elsewhere

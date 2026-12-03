@@ -67,7 +67,7 @@ Later (unscheduled): formatting, code actions, call hierarchy, showing macro exp
 
 ### Acceptance criteria
 
-- [ ] Each feature works in Neovim on a sample project and on the standard library
+- [x] Each feature works in Neovim on a sample project and on the standard library (`mise run check:nvim`)
 
 ### Dependencies
 

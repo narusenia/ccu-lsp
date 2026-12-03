@@ -81,6 +81,12 @@ Gaps accepted for v0.2. Each entry names where it would be fixed.
 - Parameter names are not shown for named or variadic arguments, `$`/`#` parameters, or an argument that is a name equal to the parameter's; macro trailing bodies and lambdas inside expressions are entered, statements of `$if` branches too
 - Hints are not resolved lazily (`inlayHint/resolve`) and carry no tooltip or location
 
+## Semantic tokens (REQ-FEAT-003)
+
+- Only names are classified; keywords, literals and comments are left to the editor's syntax highlighting
+- A name that does not resolve gets no token, except type names (`Foo`, `$Type`); `@name` is skipped because it may be a built-in attribute. Bare enum values (`RED` for `Color.RED`), designators (`.x = 1`) and members of unresolved receivers are not highlighted
+- Only `semanticTokens/full`; no `range` or `full/delta`. Interface methods are reported as functions
+
 ## Tests
 
 - `mise run check:memory` (2000 edits, REQ-CORE-005) is run by hand, not by `mise run test` or CI; it needs `python3` and measures the malloc heap on macOS, RSS elsewhere

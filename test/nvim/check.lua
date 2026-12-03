@@ -175,6 +175,12 @@ if c then
   local has = false
   for _, s in ipairs(ws) do if s.name == "printfn" then has = true end end
   check("stdlib: workspace symbols", has, #ws .. " found")
+  local t1 = vim.uv.hrtime()
+  local hp = { textDocument = vim.lsp.util.make_text_document_params(0), range = { start = { line = 0, character = 0 }, ["end"] = { line = vim.api.nvim_buf_line_count(0), character = 0 } } }
+  local hr = c:request_sync("textDocument/inlayHint", hp, 5000, 0)
+  local hms = math.floor((vim.uv.hrtime() - t1) / 1e6)
+  local hn = hr and hr.result and #hr.result or 0
+  check("stdlib: inlay hints", hn > 10, hn .. " hints in " .. hms .. " ms")
   local folds = request(c, "textDocument/foldingRange", nil) or {}
   check("stdlib: folding ranges", #folds > 50, #folds .. " ranges")
   local p = type_line(pos.line + 1, "\tself.")

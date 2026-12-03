@@ -45,6 +45,12 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 - Only the declaration's description is returned, not the `@param` text of each parameter
 - Nothing is shown inside an initializer (`{ ... }`) or a subscript within the arguments
 
+## References (REQ-FEAT-002)
+
+- Module path segments (`io` of `io::printn`) do not resolve, so modules have no references
+- Uses that type inference cannot follow (a member of an untyped `foreach` variable) are missed
+- Only indexed sources are searched; `.c3l` libraries are not indexed yet (REQ-PROJ-004)
+
 ## Tests
 
 - `mise run check:memory` (2000 edits, REQ-CORE-005) is run by hand, not by `mise run test` or CI; it needs `python3` and measures the malloc heap on macOS, RSS elsewhere

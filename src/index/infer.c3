@@ -5,6 +5,8 @@ import std::collections::list, ccu::syntax;
 
 const int MAX_DEPTH @private = 24;   // bounds recursion through aliases, initializers and receivers
 
+bool ambiguous @private;   // set when a type or name had several declarations (`$if` branches); the checker resets it
+
 <*
  A type as written: a base name resolved in `ctx`, its generic arguments and the suffix after them.
 *>
@@ -193,6 +195,7 @@ fn Resolved type_decl(Ty* t, Binding[]* bindings, int depth = 0) @private
 	List{Resolved} found;
 	found.tinit();
 	find_global(t.ctx, t.name, t.path, &found);
+	if (found.len() > 1) ambiguous = true;
 	foreach (r : found)
 	{
 		switch (r.decl.kind)
@@ -430,6 +433,7 @@ fn Val? name_val(Context* c, String path, String name, int depth) @private
 	List{Resolved} found;
 	found.tinit();
 	find_global(c, name, path, &found);
+	if (found.len() > 1) ambiguous = true;
 	foreach (r : found)
 	{
 		switch (r.decl.kind)

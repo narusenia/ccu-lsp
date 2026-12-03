@@ -2,8 +2,8 @@ module ccu::features;
 import std::io, std::collections::list, std::collections::object, ccu::lsp, ccu::index, ccu::project;
 
 <*
- Publishes the own parser's syntax errors for `doc` (REQ-CORE-002), or an
- empty list for a closed document (`doc` null).
+ Publishes the own parser's syntax errors for `doc` (REQ-CORE-002) and the names that resolve
+ to nothing (REQ-PROJ-005), or an empty list for a closed document (`doc` null).
 *>
 fn void publish_syntax_errors(String uri, index::Document* doc)
 {
@@ -15,6 +15,10 @@ fn void publish_syntax_errors(String uri, index::Document* doc)
 			foreach (e : doc.ast.errors)
 			{
 				list.push_object(diagnostic(doc.text, e.start, (sz)e.start + e.len, 1, e.message));
+			}
+			foreach (u : index::unresolved(doc.source.uri, doc.ast))
+			{
+				list.push_object(diagnostic(doc.text, u.span.start, u.span.end(), 1, u.message));
 			}
 		}
 		publish(uri, doc, list);

@@ -53,6 +53,7 @@ fn String capability_of(String method) @private
 		case "workspace/symbol": return "workspaceSymbolProvider";
 		case "textDocument/rename": return "renameProvider";
 		case "textDocument/foldingRange": return "foldingRangeProvider";
+		case "textDocument/inlayHint": return "inlayHintProvider";
 		default: return "";
 	}
 }

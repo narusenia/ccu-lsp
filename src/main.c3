@@ -23,6 +23,7 @@ fn int main(String[] args)
 	server.requests.set("textDocument/prepareRename", &features::prepare_rename);
 	server.requests.set("textDocument/rename", &features::rename);
 	server.requests.set("textDocument/foldingRange", &features::folding_range);
+	server.requests.set("textDocument/inlayHint", &features::inlay_hint);
 	return server.run();
 }
 

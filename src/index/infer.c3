@@ -378,17 +378,67 @@ fn Val? call_val(Val v) @private
 }
 
 <*
- `v[i]`: the element of an array, slice or pointer.
- shortcut: overloaded `[]` operators are not followed (REQ-CORE-006 leaves them out).
+ `v[i]`: the element of an array, slice or pointer, or the result of the `@operator([])`
+ method of the value's type (`List.@item_at`).
 *>
 fn Val? index_val(Val v) @private
 {
 	if (v.kind != VALUE) return NOT_FOUND~;
 	String s = v.ty.suffix;
 	if (s.ends_with("*")) return { .kind = VALUE, .ty = with_suffix(v.ty, s[:s.len - 1]) };
+	if (!s.len) return operator_index_val(v);
 	if (!s.ends_with("]")) return NOT_FOUND~;
 	sz open = s.rindex_of_char('[') ?? 0;
 	return { .kind = VALUE, .ty = with_suffix(v.ty, s[:open]) };
+}
+
+fn Val? operator_index_val(Val v) @private
+{
+	List{Member} found;
+	found.tinit();
+	type_members(v.ty, "", true, &found);
+	foreach (m : found)
+	{
+		if (m.r.decl.kind != FUNC && m.r.decl.kind != MACRO) continue;
+		foreach (a : m.r.decl.attrs)
+		{
+			if (a.name == "@operator" && m.r.ast.text(a.args).trim() == "([])") return call_val({ .kind = FUNC, .func = m.r, .bindings = m.bindings });
+		}
+	}
+	return NOT_FOUND~;
+}
+
+<*
+ The value of `foreach` variable `d` without a written type: the element of the collection,
+ a pointer to it for `&d`. The index variable of `foreach (i, x : ...)` is not inferred.
+*>
+fn Val? foreach_val(syntax::Decl* d, Context* ctx, int depth) @private
+{
+	if (!ctx.func) return NOT_FOUND~;
+	syntax::Stmt* s = foreach_of(ctx.func.body, d);
+	if (!s || s.decls[^1] != d) return NOT_FOUND~;
+	Val elem = index_val(expr_val(s.expr, ctx, depth + 1)!)!;
+	if (d.is_ref && elem.kind == VALUE) elem.ty = with_suffix(elem.ty, elem.ty.suffix.tconcat("*"));
+	return elem;
+}
+
+<*
+ The `foreach` statement under `s` that declares `d`, or null.
+*>
+fn syntax::Stmt* foreach_of(syntax::Stmt* s, syntax::Decl* d) @private
+{
+	if (!s) return null;
+	if (s.kind == FOREACH)
+	{
+		foreach (x : s.decls) if (x == d) return s;
+	}
+	foreach (child : s.stmts)
+	{
+		syntax::Stmt* found = foreach_of(child, d);
+		if (found) return found;
+	}
+	syntax::Stmt* found = foreach_of(s.body, d);
+	return found ? found : foreach_of(s.else_body, d);
 }
 
 fn bool is_type_name(String name) @private
@@ -412,7 +462,7 @@ fn Val? decl_val(syntax::Decl* d, syntax::Ast* ast, Context* ctx, int depth) @pr
 		return { .kind = VALUE, .ty = with_suffix(t, d.is_ref ? "*" : "") };
 	}
 	if (d.init) return expr_val(d.init, ctx, depth + 1);
-	return NOT_FOUND~;
+	return foreach_val(d, ctx, depth);
 }
 
 <*

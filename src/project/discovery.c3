@@ -63,7 +63,7 @@ fn void add_dir(Allocator alloc, String dir, bool recursive, List{String}* out)
 		if (catch files) return;
 		foreach (rel : files)
 		{
-			if (is_source(rel)) out.push(string::format(alloc, "%s/%s", dir, rel));
+			if (is_source(rel)) out.push(index::normalize_path(alloc, string::tformat("%s/%s", dir, rel)));   // `rel` has `\` on Windows
 		}
 	};
 }

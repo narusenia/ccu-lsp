@@ -119,6 +119,10 @@ if c then
   local refs = request(c, "textDocument/references", pos_of("area", 1), { includeDeclaration = true })
   check("sample: references across files", refs ~= nil and #refs == 2, refs and #refs .. " found" or "none")
 
+  local ws = c:request_sync("workspace/symbol", { query = "circl" }, 5000, 0)
+  ws = ws and ws.result or {}
+  check("sample: workspace symbols", #ws == 1 and ws[1].name == "Circle", #ws .. " found")
+
   p = type_line(7, "\tshapes::")
   check("sample: completion after path::", labels(c, p)["Circle"] == true)
   remove_line(p.line)
@@ -153,6 +157,11 @@ if c then
   local refs = request(c, "textDocument/references", pos, { includeDeclaration = false })
   local ms = math.floor((vim.uv.hrtime() - t0) / 1e6)
   check("stdlib: references", refs ~= nil and #refs > 10, (refs and #refs or 0) .. " found in " .. ms .. " ms")
+  local ws = c:request_sync("workspace/symbol", { query = "printf" }, 5000, 0)
+  ws = ws and ws.result or {}
+  local has = false
+  for _, s in ipairs(ws) do if s.name == "printfn" then has = true end end
+  check("stdlib: workspace symbols", has, #ws .. " found")
   local p = type_line(pos.line + 1, "\tself.")
   check("stdlib: completion of self members", labels(c, p)["size"] == true)
   remove_line(p.line)

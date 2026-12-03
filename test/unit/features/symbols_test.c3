@@ -56,3 +56,28 @@ fn void outline_of_a_document() @test
 		test::eq(features::document_symbol(json::tparse(`{"textDocument":{"uri":"none"}}`)!!), null);
 	};
 }
+
+fn void workspace_symbols() @test
+{
+	index::init_documents();
+	defer index::free_documents();
+	lsp::position_utf16 = true;
+	index::open_document("file:///w/a.c3", 1, "module app::geo;\nstruct Point { int x; }\nfn int Point.len(&self) => 0;\nfn void draw_point() {}\n");
+	index::open_document("file:///w/b.c3", 1, "module app;\nconst int POINTS = 3;\nfn void other() {}\n");
+	@pool()
+	{
+		Object* r = features::workspace_symbol(json::tparse(`{"query":"point"}`)!!);
+		test::eq(r.get_len(), 3);   // Point, draw_point, POINTS; not the member x or Point.len
+		Object* p = find(r, "Point");
+		test::eq(p.get_int("kind")!!, 23);
+		test::eq(p.get_string("containerName")!!, "app::geo");
+		test::eq(p.get("location")!!.get_string("uri")!!, "file:///w/a.c3");
+		test::eq(at(p.get("location")!!, "range", "start", "line"), 1);
+		test::eq(at(p.get("location")!!, "range", "start", "character"), 7);
+		test::eq(kind_of(r, "POINTS"), 14);
+		r = features::workspace_symbol(json::tparse(`{"query":"len"}`)!!);
+		test::eq(kind_of(r, "Point.len"), 6);
+		test::eq(features::workspace_symbol(json::tparse(`{"query":""}`)!!).get_len(), 5);
+		test::eq(features::workspace_symbol(json::tparse(`{"query":"nothing"}`)!!).get_len(), 0);
+	};
+}

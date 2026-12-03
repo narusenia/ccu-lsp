@@ -1,0 +1,6 @@
+# workspace/symbol finds a type of the workspace by part of its name, ignoring case.
+> {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"rootUri":"file://$FIXTURES/sample","initializationOptions":{"stdlibPath":"$STDLIB","diagnostics":{"onSave":false}}}}
+< {"id":1,"result":{"capabilities":{"workspaceSymbolProvider":true}}}
+> {"jsonrpc":"2.0","method":"initialized","params":{}}
+> {"jsonrpc":"2.0","id":2,"method":"workspace/symbol","params":{"query":"circl"}}
+< {"id":2,"result":[{"name":"Circle","kind":23,"containerName":"sample::shapes","location":{"uri":"file://$FIXTURES/sample/src/shapes.c3","range":{"start":{"line":5,"character":7}}}}]}

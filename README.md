@@ -2,7 +2,7 @@
 
 A Language Server Protocol server for [C3](https://c3-lang.org), written in C3. The name reads "C cubed".
 
-**Status: v0.1 in progress.** See [Features](#features); known gaps are listed in [`docs/implementation/limitations.md`](docs/implementation/limitations.md).
+**Status: v0.2.** See [Features](#features); known gaps are listed in [`docs/implementation/limitations.md`](docs/implementation/limitations.md).
 
 [![AI Slop](https://narusenia.github.io/ai-slop-badge/badges/ai-slop-mini-clean.svg)](https://narusenia.github.io/ai-slop-badge/)
 
@@ -28,17 +28,20 @@ A Language Server Protocol server for [C3](https://c3-lang.org), written in C3. 
 | Syntax errors from the own parser, on every change | Works |
 | `c3c` diagnostics on open and save | Works (saved files only; one type error per run) |
 | Document symbols | Works |
-| Go to definition | Works: locals, module, imports, `path::name`, members of written types |
+| Go to definition | Works: locals, module, imports, `path::name`, members through type inference |
 | Hover: signature and doc contract | Works |
-| Completion: scope, keywords, modules, `path::`, members of written types | Works |
-| Member completion through type inference | Planned (v0.2) |
-| References, rename, semantic tokens, inlay hints, folding | Planned (v0.3) |
+| Completion: scope, keywords, modules, `path::`, members through type inference | Works |
+| Signature help | Works, including named arguments and `@param` text |
+| References | Works |
+| Workspace symbols | Works: top-level declarations and methods |
+| Unknown names and members, on every change | Works (only reported when certain) |
+| Rename, semantic tokens, inlay hints, folding | Planned (v0.3) |
 
-The project's sources (`sources` in `project.json`, or every `.c3` file under the root) and the standard library are indexed at startup.
+The project's sources (`sources` in `project.json`, or every `.c3` file under the root), its `.c3l` dependencies and the standard library are indexed at startup.
 
 ## Install
 
-Release binaries are not published yet. Build from source with [mise](https://mise.jdx.dev):
+Download a binary for macOS (arm64, x86_64) or Linux (x86_64) from the [releases](https://github.com/narusenia/ccu-lsp/releases) and put `ccu-lsp` on your `PATH`, or build from source with [mise](https://mise.jdx.dev):
 
 ```sh
 mise install          # pinned c3c
@@ -82,7 +85,7 @@ Tools and tasks are managed with [mise](https://mise.jdx.dev): `mise install`, t
 | `mise run build` | Builds `build/ccu-lsp` |
 | `mise run test` | Runs the unit tests (leak-checked), including parsing every standard library file |
 | `mise run install` | Builds and copies the binary to `~/.local/bin` |
-| `mise run check:nvim` | Checks every v0.1 feature in headless Neovim on `test/fixtures/sample` and the standard library |
+| `mise run check:nvim` | Checks every feature in headless Neovim on `test/fixtures/sample` and the standard library |
 | `mise run skill:check` | Compiles every example of the C3 agent skill |
 
 Agents working on this repository start at [`AGENTS.md`](AGENTS.md).

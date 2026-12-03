@@ -54,7 +54,7 @@ echo "installed $dir/ccu-lsp"
 '''
 
 [tasks."check:nvim"]
-description = "Check every v0.1 feature in headless Neovim on test/fixtures/sample and the standard library"
+description = "Check every feature in headless Neovim on test/fixtures/sample and the standard library"
 depends = ["build"]
 run = 'CCU_BIN="$PWD/build/ccu-lsp" CCU_ROOT="$PWD" CCU_STDLIB="$(dirname "$(command -v c3c)")/lib/std" nvim --clean --headless -c "luafile test/nvim/check.lua"'
 

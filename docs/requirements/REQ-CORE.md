@@ -132,7 +132,7 @@ Not supported:
 
 - Types that depend on macro expansion
 - Compile-time evaluation (`$typeof`, etc.)
-- Return types of overloaded operators
+- Return types of overloaded operators other than `[]` (`@operator([])` is followed for subscripts and `foreach`)
 
 ### Acceptance criteria
 

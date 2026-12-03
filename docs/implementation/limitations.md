@@ -39,6 +39,12 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 - Locals inside lambdas and nested expressions are missed, as in name resolution
 - Items have no `sortText`; the editor orders them. At most 500 items are returned (`isIncomplete` is then true)
 
+## Signature help (REQ-FEAT-002)
+
+- Named arguments (`f(b: 1, ...)`) are counted by position
+- Only the declaration's description is returned, not the `@param` text of each parameter
+- Nothing is shown inside an initializer (`{ ... }`) or a subscript within the arguments
+
 ## Tests
 
 - `mise run check:memory` (2000 edits, REQ-CORE-005) is run by hand, not by `mise run test` or CI; it needs `python3` and measures the malloc heap on macOS, RSS elsewhere

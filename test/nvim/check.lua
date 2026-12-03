@@ -31,8 +31,8 @@ local function pos_of(text, nth)
   error("not found: " .. text)
 end
 
-local function request(c, method, pos)
-  local params = { textDocument = vim.lsp.util.make_text_document_params(0), position = pos }
+local function request(c, method, pos, context)
+  local params = { textDocument = vim.lsp.util.make_text_document_params(0), position = pos, context = context }
   local r = c:request_sync(method, params, 5000, 0)
   return r and r.result
 end
@@ -116,6 +116,9 @@ if c then
   local label, param = signature(c, pos_of(", a", 2))
   check("sample: signature help in a standard library call", label:find("printfn", 1, true) ~= nil and param == "args...", label .. " / " .. param)
 
+  local refs = request(c, "textDocument/references", pos_of("area", 1), { includeDeclaration = true })
+  check("sample: references across files", refs ~= nil and #refs == 2, refs and #refs .. " found" or "none")
+
   p = type_line(7, "\tshapes::")
   check("sample: completion after path::", labels(c, p)["Circle"] == true)
   remove_line(p.line)
@@ -146,6 +149,10 @@ if c then
   local pos = pos_of("fn void List.push(", 13)
   check("stdlib: definition", definition_file(c, pos):match("list%.c3$") ~= nil)
   check("stdlib: hover", hover_text(c, pos):find("List.push", 1, true) ~= nil)
+  local t0 = vim.uv.hrtime()
+  local refs = request(c, "textDocument/references", pos, { includeDeclaration = false })
+  local ms = math.floor((vim.uv.hrtime() - t0) / 1e6)
+  check("stdlib: references", refs ~= nil and #refs > 10, (refs and #refs or 0) .. " found in " .. ms .. " ms")
   local p = type_line(pos.line + 1, "\tself.")
   check("stdlib: completion of self members", labels(c, p)["size"] == true)
   remove_line(p.line)

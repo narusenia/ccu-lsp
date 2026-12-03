@@ -111,7 +111,7 @@ fn void? index_file(String path)
 	defer free(text);
 	Source* s = mem::new(Source, {
 		.uri = path_to_uri(mem, path),
-		.path = path.copy(mem),
+		.path = normalize_path(mem, path),
 		.ast = syntax::parse((String)text),
 	});
 	sources.push(s);

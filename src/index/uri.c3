@@ -9,9 +9,37 @@ fn int hex_value(char c) @private
 	return -1;
 }
 
+fn bool is_drive(String s) @inline @private
+	=> s.len >= 2 && s[1] == ':' && ((s[0] >= 'a' && s[0] <= 'z') || (s[0] >= 'A' && s[0] <= 'Z'));
+
 <*
- The file path of a `file://` URI, percent-decoded. Other URIs are returned decoded as they are.
- shortcut: POSIX paths only; Windows drive letters (`file:///c%3A/...`) need handling when Windows is supported.
+ True for `/x`, `C:/x`, `C:\x` and `\x` (including `\\server\share`).
+*>
+fn bool is_absolute_path(String path)
+{
+	if (path.starts_with("/") || path.starts_with("\\")) return true;
+	return is_drive(path) && path.len >= 3 && (path[2] == '/' || path[2] == '\\');
+}
+
+<*
+ `path` with `/` separators and an uppercase drive letter, so that paths from the client,
+ the file system and c3c compare equal on Windows. Unchanged on POSIX systems.
+
+ @param [&inout] alloc : "Allocator for the result"
+*>
+fn String normalize_path(Allocator alloc, String path)
+{
+	String out = path.copy(alloc);
+	$if env::WIN32:
+		foreach (&c : out) if (*c == '\\') *c = '/';
+		if (is_drive(out) && out[0] >= 'a') out[0] -= 'a' - 'A';
+	$endif
+	return out;
+}
+
+<*
+ The file path of a `file://` URI, percent-decoded and normalized (`file:///c%3A/x` is `C:/x`).
+ Other URIs are returned decoded as they are.
 
  @param [&inout] alloc : "Allocator for the result"
 *>
@@ -36,11 +64,14 @@ fn String uri_to_path(Allocator alloc, String uri)
 		}
 		out.append_char(rest[i]);
 	}
-	return out.copy_str(alloc);
+	String decoded = out.str_view();
+	if (decoded.starts_with("/") && is_drive(decoded[1..])) decoded = decoded[1..];
+	return normalize_path(alloc, decoded);
 }
 
 <*
- The `file://` URI of an absolute path, percent-encoding everything but unreserved characters and '/'.
+ The `file://` URI of an absolute path, percent-encoding everything but unreserved characters,
+ '/' and a drive letter's ':' (`C:\\x` is `file:///C:/x`, as Neovim writes it).
 
  @param [&inout] alloc : "Allocator for the result"
 *>
@@ -49,9 +80,16 @@ fn String path_to_uri(Allocator alloc, String path)
 	DString out;
 	out.init(mem, path.len + 16);
 	defer out.free();
-	out.append("file://");
-	foreach (c : path)
+	String p = normalize_path(mem, path);
+	defer p.free(mem);
+	out.append(is_drive(p) ? "file:///" : "file://");
+	foreach (i, c : p)
 	{
+		if (i == 1 && is_drive(p))
+		{
+			out.append_char(':');
+			continue;
+		}
 		switch
 		{
 			case c >= 'a' && c <= 'z':

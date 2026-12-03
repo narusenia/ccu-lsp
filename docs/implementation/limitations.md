@@ -64,6 +64,12 @@ Gaps accepted for v0.2. Each entry names where it would be fixed.
 - Not checked: macro bodies (c3c checks them where they are expanded), files with syntax errors, files importing a module that is not indexed, and everything when the standard library is not indexed
 - Unknown types, enum values, constants and compile-time names are left to `c3c`
 
+## Rename (REQ-FEAT-003)
+
+- Renames what references finds (same limits); module names cannot be renamed
+- Refused when an edit would fall outside the workspace root and the open documents (standard library, extracted `.c3l` libraries); without a workspace root only open documents are edited
+- The new name must lex as one name of the same kind; clashes with existing names are not checked
+
 ## Tests
 
 - `mise run check:memory` (2000 edits, REQ-CORE-005) is run by hand, not by `mise run test` or CI; it needs `python3` and measures the malloc heap on macOS, RSS elsewhere

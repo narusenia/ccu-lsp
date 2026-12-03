@@ -56,6 +56,13 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 - Only top-level declarations and methods: struct members, enum values and interface methods are not listed
 - Matching is a case-insensitive substring, not fuzzy; results are unordered and capped at 500
 
+## Own diagnostics for unresolved symbols (REQ-PROJ-005)
+
+- A name is reported only when it starts with a lowercase letter and is declared nowhere: not in the enclosing function (scopes are ignored) and not as a top-level declaration of any indexed module, imported or not
+- A member is reported only on a value whose type is a struct, union or bitstruct without `inline` members, and only when no type on the way had several declarations (`$if` branches)
+- Not checked: macro bodies (c3c checks them where they are expanded), files with syntax errors, files importing a module that is not indexed, and everything when the standard library is not indexed
+- Unknown types, enum values, constants and compile-time names are left to `c3c`
+
 ## Tests
 
 - `mise run check:memory` (2000 edits, REQ-CORE-005) is run by hand, not by `mise run test` or CI; it needs `python3` and measures the malloc heap on macOS, RSS elsewhere

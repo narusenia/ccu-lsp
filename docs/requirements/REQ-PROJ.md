@@ -106,8 +106,8 @@ Index libraries found in `dependency-search-paths` (`.c3l` zip archives). Target
 
 ### Acceptance criteria
 
-- [ ] An unknown identifier and an unknown member are reported without saving
-- [ ] No false positives on the bundled standard library
+- [x] An unknown identifier and an unknown member are reported without saving
+- [x] No false positives on the bundled standard library (`test/unit/index/check_test.c3`)
 
 ### Dependencies
 

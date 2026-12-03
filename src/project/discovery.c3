@@ -1,5 +1,6 @@
 module ccu::project;
-import std::io, std::os::process, std::encoding::json, std::collections::list, std::collections::object, ccu::lsp;
+import std::io, std::os::process, std::os::env, std::encoding::json, std::collections::list, std::collections::object;
+import std::compression::zip, ccu::lsp;
 
 <*
  The value of the `Installed directory` line of `c3c --version` output: a view into `output`.
@@ -127,4 +128,107 @@ fn void add_entry(Allocator alloc, String root, String entry, List{String}* out)
 	{
 		out.push(full.copy(alloc));
 	}
+}
+
+// --- Libraries (REQ-PROJ-004)
+
+<*
+ The sources of the `.c3l` libraries the project depends on: for each name in `dependencies`
+ of `<root>/project.json`, the library in `dependency-search-paths` (default: the root) whose
+ manifest `provides` it. A directory library is read in place; a zipped one is extracted to
+ `<TMPDIR>/ccu-lsp/c3l/<file name>` so that go to definition opens real files.
+ shortcut: target-level `dependencies` and `--lib` are not read; every source file of a
+ library is indexed, not only its manifest `sources`.
+
+ @param [&inout] alloc : "Allocator for the list and its paths"
+*>
+fn List{String} find_library_sources(Allocator alloc, String root)
+{
+	List{String} out;
+	out.init(alloc);
+	@pool() { add_libraries(alloc, root, &out); };
+	return out;
+}
+
+fn void add_libraries(Allocator alloc, String root, List{String}* out) @private
+{
+	char[]? text = file::load_temp(string::tformat("%s/project.json", root));
+	if (catch text) return;
+	Object* project = json::tparse((String)text) ?? null;
+	if (!project || !project.is_map()) return;
+	List{String} deps = string_list(project, "dependencies");
+	if (!deps.len()) return;
+	foreach (&d : deps) *d = library_name(*d);
+	List{String} dirs = string_list(project, "dependency-search-paths");
+	if (!dirs.len()) dirs.push(".");
+	foreach (dir : dirs)
+	{
+		String full = dir.starts_with("/") ? dir : string::tformat("%s/%s", root, dir);
+		Path? base = path::tnew(full);
+		if (catch base) continue;
+		PathList? entries = path::ls(tmem, base);
+		if (catch entries) continue;
+		foreach (name : entries)
+		{
+			if (((String)name).ends_with(".c3l")) add_library(alloc, string::tformat("%s/%s", full, name), deps.array_view(), out);
+		}
+	}
+}
+
+<*
+ The strings of array `key` of `obj`; non-strings are skipped. Temp allocated.
+*>
+fn List{String} string_list(Object* obj, String key) @private
+{
+	List{String} out;
+	out.tinit();
+	Object* arr = obj.get(key) ?? null;
+	if (!arr || !arr.is_array()) return out;
+	for (sz i = 0; i < arr.get_len(); i++)
+	{
+		if (try s = arr.get_string_at(i)) out.push(s);
+	}
+	return out;
+}
+
+<*
+ The library name of a dependency entry `[<url>:]<ns>/<name>[@<ver>][:<sha256>]`, as c3c uses it.
+*>
+fn String library_name(String entry)
+{
+	String s = entry;
+	if (try i = s.rindex_of_char('/')) s = s[i + 1..];
+	if (try i = s.index_of_char('@')) s = s[:i];
+	if (try i = s.index_of_char(':')) s = s[:i];
+	return s;
+}
+
+fn void add_library(Allocator alloc, String lib, String[] deps, List{String}* out) @private
+{
+	bool is_dir = file::is_dir(lib);
+	String? manifest;
+	ZipArchive archive;
+	if (is_dir)
+	{
+		manifest = (String)file::load_temp(string::tformat("%s/manifest.json", lib));
+	}
+	else
+	{
+		ZipArchive? opened = zip::open(tmem, lib);
+		if (catch err = opened) return lsp::log(WARN, "cannot open library %s: %s", lib, err);
+		archive = opened;
+		manifest = (String)archive.read_file_all(tmem, "manifest.json");
+	}
+	defer if (!is_dir) (void)archive.close();
+	if (catch manifest) return lsp::log(WARN, "library %s has no manifest.json", lib);
+	Object* json = json::tparse(manifest) ?? null;
+	String provides = json && json.is_map() ? json.get_string("provides") ?? "" : "";
+	bool wanted;
+	foreach (d : deps) if (d == provides) wanted = true;
+	if (!wanted) return;
+	if (is_dir) return add_dir(alloc, lib, true, out);
+	String tmp = env::tget_var("TMPDIR") ?? "/tmp";
+	String dest = string::tformat("%s/ccu-lsp/c3l/%s", tmp.trim_right("/"), lib[(lib.rindex_of_char('/') ?? -1) + 1..]);
+	if (catch err = archive.extract(dest)) return lsp::log(WARN, "cannot extract library %s to %s: %s", lib, dest, err);
+	add_dir(alloc, dest, true, out);
 }

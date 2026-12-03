@@ -45,6 +45,10 @@ fn void index_workspace(Object* params, lsp::Config* config)
 	List{String} files = project::find_sources(tmem, root);
 	index_files(files.array_view());
 	lsp::log(INFO, "indexed %d workspace files under %s in %d ms", files.len(), root, clock.mark().to_ms());
+	List{String} libs = project::find_library_sources(tmem, root);
+	if (!libs.len()) return;
+	index_files(libs.array_view());
+	lsp::log(INFO, "indexed %d library files in %d ms", libs.len(), clock.mark().to_ms());
 }
 
 fn void index_files(String[] files)

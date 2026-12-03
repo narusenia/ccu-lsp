@@ -22,6 +22,7 @@ fn int main(String[] args)
 	server.requests.set("workspace/symbol", &features::workspace_symbol);
 	server.requests.set("textDocument/prepareRename", &features::prepare_rename);
 	server.requests.set("textDocument/rename", &features::rename);
+	server.requests.set("textDocument/foldingRange", &features::folding_range);
 	return server.run();
 }
 

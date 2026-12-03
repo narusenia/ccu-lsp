@@ -52,6 +52,7 @@ fn String capability_of(String method) @private
 		case "textDocument/references": return "referencesProvider";
 		case "workspace/symbol": return "workspaceSymbolProvider";
 		case "textDocument/rename": return "renameProvider";
+		case "textDocument/foldingRange": return "foldingRangeProvider";
 		default: return "";
 	}
 }

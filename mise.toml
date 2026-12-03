@@ -27,19 +27,24 @@ run = "c3c build ccu-lsp"
 
 [tasks.test]
 description = "Run all test layers: unit and regression (c3c test; CCU_STDLIB points the stdlib parse test at the pinned c3c's standard library), then protocol"
+shell = "bash -c"   # also on Windows (Git Bash), where cygpath turns /c/... into C:/...
 run = '''
 set -eu
-CCU_STDLIB="$(dirname "$(command -v c3c)")/lib/std" c3c test
+std="$(dirname "$(command -v c3c)")/lib/std"; ! command -v cygpath >/dev/null || std="$(cygpath -m "$std")"
+CCU_STDLIB="$std" c3c test
 mise run test:protocol
 '''
 
 [tasks."test:protocol"]
 description = "Build ccu-lsp and the protocol test runner, then replay test/protocol/cases/*.case against the server"
+shell = "bash -c"
 run = '''
 set -eu
 c3c build ccu-lsp
 c3c build ccu-protocol-test
-CCU_STDLIB="$(dirname "$(command -v c3c)")/lib/std" build/ccu-protocol-test build/ccu-lsp test/protocol/cases/*.case
+std="$(dirname "$(command -v c3c)")/lib/std"; ! command -v cygpath >/dev/null || std="$(cygpath -m "$std")"
+server=build/ccu-lsp; [ ! -f build/ccu-lsp.exe ] || server=build/ccu-lsp.exe
+CCU_STDLIB="$std" build/ccu-protocol-test "$server" test/protocol/cases/*.case
 '''
 
 [tasks.install]

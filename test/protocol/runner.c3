@@ -1,5 +1,5 @@
 module ccu::protocol;
-import std::io, libc, std::os::process, std::os::env, std::time, std::thread, std::thread::channel;
+import std::io, libc, std::os::win32, std::os::process, std::os::env, std::time, std::thread, std::thread::channel;
 import std::encoding::json, std::collections::object, std::collections::list;
 import ccu::lsp, ccu::index;
 
@@ -63,11 +63,12 @@ fn int main(String[] args)
 		io::eprintn("usage: ccu-protocol-test <server binary> <case file>...");
 		return 2;
 	}
-	String root = (String)path::cwd(mem)!!;
+	// Normalized: Windows paths get `/` separators, which JSON strings can hold unescaped.
+	String root = index::normalize_path(mem, (String)path::tcwd()!!);
 	defer root.free(mem);
 	Vars vars = {
 		.names = { "$ROOT", "$FIXTURES", "$STDLIB" },
-		.values = { root, string::format(mem, "%s/test/fixtures", root), env::get_var(mem, "CCU_STDLIB") ?? "" },
+		.values = { root, string::format(mem, "%s/test/fixtures", root), index::normalize_path(mem, env::tget_var("CCU_STDLIB") ?? "") },
 		.has_c3c = (process::run({ "c3c", "--version" }, INHERIT_ENV) ?? 1) == 0,
 	};
 	(void)path::mkdir(LOG_DIR, recursive: true);
@@ -116,7 +117,12 @@ fn Outcome run_case(String server, String case_path, Vars* vars)
 	String log_path = string::tformat("%s/%s.stderr", LOG_DIR, name);
 	File? log = file::open(log_path, "w");
 	if (catch err = log) return fail(name, "cannot create %s: %s", log_path, err);
-	Process? proc = process::spawn({ server }, INHERIT_ENV, err: process::bind(libc::fileno(log.file)));
+	$if env::WIN32:
+		process::RawFd log_fd = (process::RawFd)(uptr)win32::_get_osfhandle(libc::fileno(log.file));
+	$else
+		process::RawFd log_fd = libc::fileno(log.file);
+	$endif
+	Process? proc = process::spawn({ server }, INHERIT_ENV, err: process::bind(log_fd));
 	(void)log.close();
 	foreach (n : env_names) env::clear_var(n);
 	if (catch err = proc) return fail(name, "cannot start %s: %s", server, err);
@@ -164,7 +170,12 @@ fn Outcome Session.replay(&self, String[] lines, Vars* vars)
 		if (clock.to_now().to_ms() > TIMEOUT_MS) return fail(self.name, "the server did not exit within %d ms after `exit`", TIMEOUT_MS);
 		thread::sleep_ms(5);
 	}
-	if (self.proc.return_status != 0) return fail(self.name, "the server exited with code %d after shutdown and exit", self.proc.return_status);
+	$if env::WIN32:
+		CInt code = self.proc.join() ?? -1;
+	$else
+		CInt code = self.proc.return_status;
+	$endif
+	if (code != 0) return fail(self.name, "the server exited with code %d after shutdown and exit", code);
 	return PASS;
 }
 

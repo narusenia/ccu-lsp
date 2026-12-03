@@ -51,6 +51,11 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 - Uses that type inference cannot follow (a member of an untyped `foreach` variable) are missed
 - Only indexed sources are searched; `.c3l` libraries are not indexed yet (REQ-PROJ-004)
 
+## Workspace symbols (REQ-FEAT-002)
+
+- Only top-level declarations and methods: struct members, enum values and interface methods are not listed
+- Matching is a case-insensitive substring, not fuzzy; results are unordered and capped at 500
+
 ## Tests
 
 - `mise run check:memory` (2000 edits, REQ-CORE-005) is run by hand, not by `mise run test` or CI; it needs `python3` and measures the malloc heap on macOS, RSS elsewhere

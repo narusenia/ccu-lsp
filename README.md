@@ -2,7 +2,7 @@
 
 A Language Server Protocol server for [C3](https://c3-lang.org), written in C3. The name reads "C cubed".
 
-**Status: v0.2.** See [Features](#features); known gaps are listed in [`docs/implementation/limitations.md`](docs/implementation/limitations.md).
+**Status: v0.3.** See [Features](#features); known gaps are listed in [`docs/implementation/limitations.md`](docs/implementation/limitations.md).
 
 [![AI Slop](https://narusenia.github.io/ai-slop-badge/badges/ai-slop-mini-clean.svg)](https://narusenia.github.io/ai-slop-badge/)
 
@@ -35,7 +35,10 @@ A Language Server Protocol server for [C3](https://c3-lang.org), written in C3. 
 | References | Works |
 | Workspace symbols | Works: top-level declarations and methods |
 | Unknown names and members, on every change | Works (only reported when certain) |
-| Rename, semantic tokens, inlay hints, folding | Planned (v0.3) |
+| Rename | Works (inside the workspace) |
+| Semantic tokens | Works: names by what they resolve to, keywords and literals (`full` and `range`) |
+| Inlay hints | Works: inferred variable types and parameter names |
+| Folding ranges | Works |
 
 The project's sources (`sources` in `project.json`, or every `.c3` file under the root), its `.c3l` dependencies and the standard library are indexed at startup.
 
@@ -61,6 +64,7 @@ vim.lsp.config("ccu_lsp", {
   -- init_options = { c3cPath = "c3c", stdlibPath = "/path/to/lib/std", logLevel = "info" },
 })
 vim.lsp.enable("ccu_lsp")
+vim.lsp.inlay_hint.enable(true)   -- inlay hints are off by default in Neovim
 ```
 
 ## Configuration

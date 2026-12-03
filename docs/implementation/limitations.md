@@ -1,6 +1,6 @@
-# Known limitations (v0.2)
+# Known limitations (v0.3)
 
-Gaps accepted for v0.2. Each entry names where it would be fixed.
+Gaps accepted for v0.3. Each entry names where it would be fixed.
 
 ## Parser (REQ-CORE-001)
 

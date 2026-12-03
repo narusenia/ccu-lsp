@@ -86,7 +86,7 @@ Index libraries found in `dependency-search-paths` (`.c3l` zip archives). Target
 
 ### Acceptance criteria
 
-- [ ] Symbols from a `.c3l` dependency resolve
+- [x] Symbols from a `.c3l` dependency resolve (`test/protocol/cases/c3l_library.case`)
 
 ### Dependencies
 

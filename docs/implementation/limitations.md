@@ -16,6 +16,7 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 - The standard library and workspace are indexed synchronously before the `initialize` response (about 0.2-0.3 s for the standard library, plus `c3c --version`); the reader and diagnostics threads of ADR-0003 are in place, but indexing still blocks the first responses
 - Without a workspace root, opening a file indexes its directory (not recursively) synchronously, once per directory; a directory with many `.c3` files delays that first response
 - Only the first entry of `workspaceFolders` is used; Windows paths are not supported
+- `.c3l` libraries (REQ-PROJ-004): only the project-level `dependencies` and `dependency-search-paths` are read (not target-level keys or `--lib`); every source file of a library is indexed, not only its manifest `sources`; a zipped library is extracted to `$TMPDIR/ccu-lsp/c3l/<file name>` at each start, so two servers starting at once may race
 - The name under the cursor is taken from tokens, not from the AST
 - Not resolved:
   - The module part of a qualified name (`io` in `io::printn`)
@@ -49,7 +50,7 @@ Gaps accepted for v0.1. Each entry names where it would be fixed.
 
 - Module path segments (`io` of `io::printn`) do not resolve, so modules have no references
 - Uses that type inference cannot follow (a member of an untyped `foreach` variable) are missed
-- Only indexed sources are searched; `.c3l` libraries are not indexed yet (REQ-PROJ-004)
+- Only indexed sources are searched
 
 ## Workspace symbols (REQ-FEAT-002)
 

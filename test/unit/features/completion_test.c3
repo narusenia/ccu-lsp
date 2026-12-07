@@ -344,6 +344,8 @@ fn void expected_types() @test
 		test::eq(kind(complete(string::tformat(head, "Style[] all = { { .|")), "gap"), 5);
 		test::eq(kind(complete(string::tformat(head, "Style[2] all = { {}, { .|")), "pad"), 5);
 		test::eq(item(complete(string::tformat(head, "if (fx) { .|")), "flex"), null);
+		// Locals of blocks cut off by unclosed braces.
+		test::eq(kind(complete(string::tformat(head, "if (fx == ROW) {\n\t\tStyle s;\n\t\tif (true) {\n\t\t\ts.|")), "gap"), 5);
 	};
 }
 

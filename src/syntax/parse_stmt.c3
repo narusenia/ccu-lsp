@@ -48,11 +48,13 @@ fn bool Parser.stmts(&self, List{Stmt*}* out, TokenKind[] ends, sz open, String 
 		}
 		sz first = self.i;
 		Stmt*? s = self.stmt();
-		if (try s)
+		if (try s) @add(self.a, *out, s);
+		if (self.cut)
 		{
-			@add(self.a, *out, s);
-			continue;
+			while (self.ast.errors.len() > self.cut_errors) (void)self.ast.errors.pop();
+			return false;
 		}
+		if (try s) continue;
 		if (!self.recover_stmt(first)) return false;
 	}
 	return true;
@@ -125,13 +127,24 @@ fn bool Parser.first_on_line(&self)
 
 <*
  compound_stmt ::= '{' stmt* '}'
+ A block cut off by the end of the source or a declaration keeps the statements before the cut
+ and sets `cut`: the enclosing statements are kept as far as they got, and the enclosing blocks
+ stop there.
 *>
 fn Stmt*? Parser.compound(&self)
 {
 	sz open = self.i;
 	Stmt* s = self.new_stmt(COMPOUND, self.here().start);
 	self.need(LBRACE)!;
-	if (!self.stmts(&s.stmts, { RBRACE }, open, "This bracket is never closed.")) return PARSE_FAILED~;
+	if (!self.stmts(&s.stmts, { RBRACE }, open, "This bracket is never closed."))
+	{
+		if (!self.cut)
+		{
+			self.cut = true;
+			self.cut_errors = self.ast.errors.len();
+		}
+		return self.close_stmt(s);
+	}
 	self.advance();
 	return self.close_stmt(s);
 }

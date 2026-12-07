@@ -15,6 +15,8 @@ struct Parser @private
 	Allocator a;
 	Token[] toks;   // without INVALID tokens: the lexer already reported them
 	sz i;
+	bool cut;       // a block was cut off by the end of the source or a declaration
+	sz cut_errors;  // the error count at the cut: later errors come from the cut and are dropped
 }
 
 <*
@@ -42,6 +44,7 @@ fn Ast* parse(String src)
 	while (p.kind() != EOF)
 	{
 		sz start = p.i;
+		p.cut = false;
 		if (!p.top_level()) p.recover(start);
 	}
 	return ast;
@@ -811,7 +814,7 @@ fn bool Parser.at_macro_name(&self) @inline
 
 <*
  A `{ ... }` body or `=> expr;`. A body cut off by the end of the source or the next declaration
- keeps the statements parsed before the cut, so the locals declared there stay known.
+ keeps the statements parsed before the cut (see `compound`), so the locals declared there stay known.
 *>
 fn bool Parser.body(&self, Decl* d)
 {
@@ -819,13 +822,11 @@ fn bool Parser.body(&self, Decl* d)
 	switch (self.kind())
 	{
 		case LBRACE:
-			sz open = self.i;
-			Stmt* s = self.new_stmt(COMPOUND, self.here().start);
-			self.advance();
-			bool closed = self.stmts(&s.stmts, { RBRACE }, open, "This bracket is never closed.");
-			if (closed) self.advance();
-			d.body = self.close_stmt(s);
-			return closed;
+			body = self.compound();
+			d.body = body ?? null;
+			bool closed = !self.cut;
+			self.cut = false;
+			return closed && d.body;
 		case IMPLIES: body = self.short_body(false);
 		default: return self.error("Expected the start of a body: '{' or '=>'.");
 	}

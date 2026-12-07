@@ -269,6 +269,14 @@ fn void recovers_at_the_next_declaration() @test => @pool()
 		"FUNC a FUNC b STRUCT Foo FUNC c ! Expected a parameter. @10 ! The name of a global variable was expected here @20 ! This bracket is never closed. @35");
 }
 
+fn void keeps_blocks_cut_off_by_an_unclosed_brace() @test => @pool()
+{
+	// The statements before the cut stay, at every level; one error, for the innermost bracket.
+	test::eq(body("fn void f() {\n  int a;\n  if (a) {\n    int b;\n    do {\n      b = 1;\nfn void g() {}"),
+		"{(DECLARE int a) (IF a {(DECLARE int b)})} ! This bracket is never closed. @52");   // `do` needs its `while`
+	test::eq(body("fn void f() {\n  int a;\n  x = fn () { int c;\n"), "{(DECLARE int a)} ! This bracket is never closed. @35");
+}
+
 fn void recovers_inside_struct_bodies() @test => @pool()
 {
 	syntax::Ast* ast = syntax::parse("struct Foo { int a; 3 b; int c; }\nfn void f() {}");

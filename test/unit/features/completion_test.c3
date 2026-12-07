@@ -270,6 +270,50 @@ fn void inferred_members() @test
 	};
 }
 
+const String UI = `module app::ui;
+import app::util;
+enum Flex { ROW, COLUMN }
+struct Style { Flex flex; Point pad; int gap; }
+struct Cx { int id; }
+macro void Cx.@button(&self, Style style) {}
+fn void draw(int n, Style style) {}
+`;
+
+<*
+ Fields after a designator `.` and enum values after `.field =`, with the type taken from the
+ initializer's context.
+*>
+fn void initializer_fields() @test
+{
+	open_lib();
+	defer index::free_documents();
+	index::open_document("file:///w/ui.c3", 1, UI);
+	@pool()
+	{
+		String head = "module app;\nimport app::util, app::ui;\nfn Style f(Cx cx)\n{\n\t%s\n}\n";
+		Object* r = complete(string::tformat(head, "Style s = (Style){ .|"));
+		test::eq(kind(r, "flex"), 5);
+		test::eq(kind(r, "gap"), 5);
+		test::eq(item(r, "total"), null);
+		test::eq(items(complete(string::tformat(head, "Style s = { .flex = ROW, .g|"))).get_len(), 1);
+		test::eq(kind(complete(string::tformat(head, "Style s;\n\ts = { .| };")), "pad"), 5);
+		test::eq(kind(complete(string::tformat(head, "var s = Style { .|")), "flex"), 5);
+		test::eq(kind(complete(string::tformat(head, "return { .|")), "gap"), 5);
+		test::eq(kind(complete(string::tformat(head, "cx.@button({ .|")), "flex"), 5);
+		test::eq(kind(complete(string::tformat(head, "draw(1, { .gap = 2, .|")), "pad"), 5);
+		test::eq(kind(complete(string::tformat(head, "Style s = { .pad = { .|")), "x"), 5);
+		test::eq(item(complete(string::tformat(head, "Point p;\n\tp = { 1, { .|")), "x"), null);
+		// Enum values of the designated field come first, then the usual names.
+		r = complete(string::tformat(head, "cx.@button({ .flex = |"));
+		test::eq(items(r).get_at(0).get_string("label")!!, "ROW");
+		test::eq(kind(r, "COLUMN"), 20);
+		test::eq(kind(r, "cx"), 6);
+		r = complete(string::tformat(head, "Style s = { .flex = C|"));
+		test::eq(items(r).get_at(0).get_string("label")!!, "COLUMN");
+		test::eq(item(complete(string::tformat(head, "Style s = { .gap = |")), "ROW"), null);
+	};
+}
+
 fn void nothing_in_comments_and_literals() @test
 {
 	open_lib();

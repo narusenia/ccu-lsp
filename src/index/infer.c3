@@ -646,3 +646,141 @@ fn List{Member} members_before(Context* c, sz dot, String name, bool prefix) @pr
 	if (try v = tokens_val(c, toks, dot)) val_members(v, name, prefix, &out);
 	return out;
 }
+
+// --- Initializers
+
+<*
+ The index of the unclosed `{` around token `i`, or -1 when the innermost unclosed bracket is
+ not a brace.
+*>
+fn sz enclosing_brace(syntax::Token[] toks, sz i) @private
+{
+	int depth;
+	for (sz j = i - 1; j >= 0; j--)
+	{
+		switch (toks[j].kind)
+		{
+			case RPAREN:
+			case RBRACKET:
+			case RBRACE:
+				depth++;
+			case LPAREN:
+			case LBRACKET:
+				if (!depth) return -1;
+				depth--;
+			case LBRACE:
+				if (!depth) return j;
+				depth--;
+			case EOS:
+				if (!depth) return -1;
+			default:
+				break;
+		}
+	}
+	return -1;
+}
+
+<*
+ True when the `.` at token `dot` starts a designator: `{ .x` or `, .x` inside an initializer.
+*>
+fn bool is_designator(syntax::Token[] toks, sz dot) @private
+{
+	if (dot < 1) return false;
+	syntax::TokenKind k = toks[dot - 1].kind;
+	return (k == LBRACE || k == COMMA) && enclosing_brace(toks, dot) >= 0;
+}
+
+<*
+ The type of the field named after the designator `.` at token `dot`.
+*>
+fn Ty* designated_type(Context* c, syntax::Token[] toks, sz dot, int depth = 0) @private
+{
+	Ty* outer = initializer_type(c, toks, enclosing_brace(toks, dot), depth + 1);
+	if (!outer || outer.suffix.len || dot + 1 >= toks.len) return null;
+	String name = c.ast.text({ toks[dot + 1].start, toks[dot + 1].len });
+	if (try v = member_val({ .kind = VALUE, .ty = outer }, name)) return v.ty;
+	return null;
+}
+
+<*
+ The type written before the variable name at token `name`, `List{Foo}*` of `List{Foo}* x`, read
+ from the tokens: the declaration being typed does not parse yet.
+*>
+fn Ty* declared_type(Context* c, syntax::Token[] toks, sz name) @private
+{
+	sz j = name - 1;
+	while (j >= 0)
+	{
+		syntax::TokenKind k = toks[j].kind;
+		if (k == RBRACE)   // generic arguments
+		{
+			int depth;
+			for (; j >= 0; j--)
+			{
+				if (toks[j].kind == RBRACE) depth++;
+				if (toks[j].kind == LBRACE && --depth == 0) break;
+			}
+			j--;
+			continue;
+		}
+		if (k != TYPE_IDENT && k != SCOPE && k != IDENT && k != STAR && k != LBRACKET && k != RBRACKET
+			&& k != INTEGER && k != QUESTION && !syntax::is_type_keyword(k)) break;
+		j--;
+	}
+	sz start = j + 1;
+	if (start >= name || (toks[start].kind == IDENT && toks[start + 1].kind != SCOPE)) return null;
+	sz from = toks[start].start;
+	return ty_from_text(c.ast.src[from:toks[name].start - from].trim(), c, {});
+}
+
+<*
+ The type expected for the initializer opened by the `{` at token `brace`, read from the tokens
+ before it: `(Foo){`, `Foo {`, `Foo x = {`, `x = {`, `.field = {`, `return {` and call arguments.
+*>
+fn Ty* initializer_type(Context* c, syntax::Token[] toks, sz brace, int depth = 0) @private
+{
+	if (brace < 1 || depth > MAX_DEPTH) return null;
+	sz prev = brace - 1;
+	syntax::Token t = toks[prev];
+	switch (t.kind)
+	{
+		case RPAREN:   // `(Foo){`; not `f(x){`
+			sz open = matching_open(toks, prev);
+			if (open < 0 || open + 1 >= prev || (open > 0 && ends_operand(toks[open - 1].kind))) return null;
+			sz from = toks[open + 1].start;
+			return ty_from_text(c.ast.src[from:t.start - from], c, {});
+		case TYPE_IDENT:
+			return mem::tnew(Ty, { .path = path_before(c.ast, toks, prev), .name = c.ast.text({ t.start, t.len }), .ctx = c });
+		case EQ:
+			if (prev >= 2 && is_name(toks[prev - 1].kind) && toks[prev - 2].kind == DOT && is_designator(toks, prev - 2))
+			{
+				return designated_type(c, toks, prev - 2, depth + 1);
+			}
+			if (try v = tokens_val(c, toks, prev)) if (v.kind == VALUE) return v.ty;
+			return prev >= 2 && is_name(toks[prev - 1].kind) ? declared_type(c, toks, prev - 1) : null;
+		case RETURN:
+			if (!c.func || !c.func.type.span.len) return null;
+			return ty_of_ref(c.func.type, c.ast, c, {});
+		case LPAREN:
+		case COMMA:
+			if (t.kind == COMMA && enclosing_brace(toks, brace) >= 0) return null;   // a positional element
+			Call? call = call_at(c.uri, c.ast, toks[brace].start);
+			if (catch call) return null;
+			syntax::Decl* f = call.func.decl;
+			if (call.active >= f.params.len()) return null;
+			return ty_of_ref(f.params[call.active].type, call.func.ast, ctx_of_resolved(call.func), {});
+		default:
+			return null;
+	}
+}
+
+<*
+ The fields of initializer type `t` starting with `prefix`.
+*>
+fn List{Member} initializer_fields(Ty* t, String prefix) @private
+{
+	List{Member} out;
+	out.tinit();
+	if (t && !t.suffix.len) type_members(t, prefix, true, &out, false);
+	return out;
+}

@@ -169,6 +169,16 @@ fn Completion complete(String uri, syntax::Ast* ast, sz offset)
 		if (path.len) complete_path(&out, &c, path);
 		return out;
 	}
+	if (op >= 1 && toks[op].kind == DOT && is_designator(toks, op))
+	{
+		Ty* t = initializer_type(&c, toks, enclosing_brace(toks, op));
+		foreach (m : initializer_fields(t, out.prefix)) out.add_decl(m.r.decl, m.r.ast);
+		return out;
+	}
+	if (op >= 2 && toks[op].kind == EQ && is_name(toks[op - 1].kind) && toks[op - 2].kind == DOT && is_designator(toks, op - 2))
+	{
+		add_enum_values(&out, designated_type(&c, toks, op - 2));   // `.field = `: the field's enum values first
+	}
 	if (op >= 1 && toks[op].kind == DOT)
 	{
 		foreach (m : members_before(&c, op, out.prefix, true)) out.add_decl(m.r.decl, m.r.ast);
@@ -265,6 +275,18 @@ fn void complete_path(Completion* out, Context* c, String path) @private
 			out.add({ .kind = MODULE, .label = rest, .detail = mod });
 		}
 	};
+}
+
+fn void add_enum_values(Completion* out, Ty* t) @private
+{
+	if (!t || t.suffix.len) return;
+	Binding[] bindings;
+	Resolved r = type_decl(t, &bindings);
+	if (!r.decl || r.decl.kind != ENUM) return;
+	foreach (m : initializer_fields(t, out.prefix))
+	{
+		if (m.r.decl.kind == ENUM_VALUE) out.add_decl(m.r.decl, m.r.ast);
+	}
 }
 
 fn void complete_plain(Completion* out, Context* c) @private

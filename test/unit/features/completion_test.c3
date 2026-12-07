@@ -302,7 +302,7 @@ fn void initializer_fields() @test
 		test::eq(kind(complete(string::tformat(head, "cx.@button({ .|")), "flex"), 5);
 		test::eq(kind(complete(string::tformat(head, "draw(1, { .gap = 2, .|")), "pad"), 5);
 		test::eq(kind(complete(string::tformat(head, "Style s = { .pad = { .|")), "x"), 5);
-		test::eq(item(complete(string::tformat(head, "Point p;\n\tp = { 1, { .|")), "x"), null);
+		test::eq(item(complete(string::tformat(head, "Point p;\n\tp = { 1, { .|")), "x"), null);   // `y` is an int
 		// Enum values of the designated field come first, then the usual names.
 		r = complete(string::tformat(head, "cx.@button({ .flex = |"));
 		test::eq(items(r).get_at(0).get_string("label")!!, "ROW");
@@ -311,6 +311,39 @@ fn void initializer_fields() @test
 		r = complete(string::tformat(head, "Style s = { .flex = C|"));
 		test::eq(items(r).get_at(0).get_string("label")!!, "COLUMN");
 		test::eq(item(complete(string::tformat(head, "Style s = { .gap = |")), "ROW"), null);
+	};
+}
+
+<*
+ Enum values first wherever the expected type is an enum; fields of positional elements.
+*>
+fn void expected_types() @test
+{
+	open_lib();
+	defer index::free_documents();
+	index::open_document("file:///w/ui.c3", 1, UI);
+	@pool()
+	{
+		String head = "module app;\nimport app::util, app::ui;\nfn Flex f(Style st, Flex fx)\n{\n\t%s\n}\n";
+		String[] firsts = {
+			"fx = |", "Flex g = |", "if (fx == |", "if (st.flex != |", "return |",
+			"switch (st.flex) { case |", "switch (fx)\n\t{\n\t\tcase ROW: break;\n\t\tcase |",
+			"Style s = { |", "Flex[] all = { ROW, |",
+		};
+		foreach (src : firsts)
+		{
+			Object* r = complete(string::tformat(head, src));
+			test::eq(items(r).get_at(0).get_string("label")!!, "ROW");
+			test::eq(kind(r, "COLUMN"), 20);
+		}
+		test::eq(item(complete(string::tformat(head, "int n = |")), "ROW"), null);
+		test::eq(item(complete(string::tformat(head, "if (|")), "ROW"), null);
+		test::eq(item(complete(string::tformat(head, "Style s = { .flex = ROW, |")), "ROW"), null);   // after a designator
+		// Positional elements: struct fields by position, array elements.
+		test::eq(kind(complete(string::tformat(head, "Style s = { ROW, { .|")), "x"), 5);
+		test::eq(kind(complete(string::tformat(head, "Style[] all = { { .|")), "gap"), 5);
+		test::eq(kind(complete(string::tformat(head, "Style[2] all = { {}, { .|")), "pad"), 5);
+		test::eq(item(complete(string::tformat(head, "if (fx) { .|")), "flex"), null);
 	};
 }
 

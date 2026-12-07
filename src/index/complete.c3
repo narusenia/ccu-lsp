@@ -171,13 +171,26 @@ fn Completion complete(String uri, syntax::Ast* ast, sz offset)
 	}
 	if (op >= 1 && toks[op].kind == DOT && is_designator(toks, op))
 	{
-		Ty* t = initializer_type(&c, toks, enclosing_brace(toks, op));
+		Ty* t = expected_type(&c, toks, enclosing_brace(toks, op));
 		foreach (m : initializer_fields(t, out.prefix)) out.add_decl(m.r.decl, m.r.ast);
 		return out;
 	}
-	if (op >= 2 && toks[op].kind == EQ && is_name(toks[op - 1].kind) && toks[op - 2].kind == DOT && is_designator(toks, op - 2))
+	if (op >= 0)
 	{
-		add_enum_values(&out, designated_type(&c, toks, op - 2));   // `.field = `: the field's enum values first
+		switch (toks[op].kind)
+		{
+			case EQ:
+			case EQEQ:
+			case NOT_EQUAL:
+			case RETURN:
+			case CASE:
+			case LPAREN:
+			case COMMA:
+			case LBRACE:
+				add_enum_values(&out, expected_type(&c, toks, op + 1));   // the expected enum's values first
+			default:
+				break;
+		}
 	}
 	if (op >= 1 && toks[op].kind == DOT)
 	{

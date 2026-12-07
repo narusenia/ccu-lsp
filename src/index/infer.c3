@@ -651,9 +651,9 @@ fn List{Member} members_before(Context* c, sz dot, String name, bool prefix) @pr
 
 <*
  The index of the unclosed `{` around token `i`, or -1 when the innermost unclosed bracket is
- not a brace.
+ not a brace or, unless `statements` is set, a `;` comes first.
 *>
-fn sz enclosing_brace(syntax::Token[] toks, sz i) @private
+fn sz enclosing_brace(syntax::Token[] toks, sz i, bool statements = false) @private
 {
 	int depth;
 	for (sz j = i - 1; j >= 0; j--)
@@ -672,7 +672,7 @@ fn sz enclosing_brace(syntax::Token[] toks, sz i) @private
 				if (!depth) return j;
 				depth--;
 			case EOS:
-				if (!depth) return -1;
+				if (!depth && !statements) return -1;
 			default:
 				break;
 		}
@@ -695,7 +695,7 @@ fn bool is_designator(syntax::Token[] toks, sz dot) @private
 *>
 fn Ty* designated_type(Context* c, syntax::Token[] toks, sz dot, int depth = 0) @private
 {
-	Ty* outer = initializer_type(c, toks, enclosing_brace(toks, dot), depth + 1);
+	Ty* outer = expected_type(c, toks, enclosing_brace(toks, dot), depth + 1);
 	if (!outer || outer.suffix.len || dot + 1 >= toks.len) return null;
 	String name = c.ast.text({ toks[dot + 1].start, toks[dot + 1].len });
 	if (try v = member_val({ .kind = VALUE, .ty = outer }, name)) return v.ty;
@@ -734,19 +734,25 @@ fn Ty* declared_type(Context* c, syntax::Token[] toks, sz name) @private
 }
 
 <*
- The type expected for the initializer opened by the `{` at token `brace`, read from the tokens
- before it: `(Foo){`, `Foo {`, `Foo x = {`, `x = {`, `.field = {`, `return {` and call arguments.
+ The type expected at token `at`, read from the tokens before it: the initializer type for a `{`
+ after `(Foo)`, `Foo`, `Foo x =`, `x =`, `.field =`, `return`, a call argument or a positional
+ element of another initializer; also the operand type after `==`, `!=` and `case`.
 *>
-fn Ty* initializer_type(Context* c, syntax::Token[] toks, sz brace, int depth = 0) @private
+fn Ty* expected_type(Context* c, syntax::Token[] toks, sz at, int depth = 0) @private
 {
-	if (brace < 1 || depth > MAX_DEPTH) return null;
-	sz prev = brace - 1;
+	if (at < 1 || at >= toks.len || depth > MAX_DEPTH) return null;
+	sz prev = at - 1;
 	syntax::Token t = toks[prev];
 	switch (t.kind)
 	{
-		case RPAREN:   // `(Foo){`; not `f(x){`
+		case RPAREN:   // `(Foo){`
 			sz open = matching_open(toks, prev);
-			if (open < 0 || open + 1 >= prev || (open > 0 && ends_operand(toks[open - 1].kind))) return null;
+			if (open < 0 || open + 1 >= prev) return null;
+			if (open > 0)
+			{
+				syntax::TokenKind k = toks[open - 1].kind;
+				if (ends_operand(k) || (syntax::is_keyword(k) && k != RETURN)) return null;   // `f(x) {`, `if (x) {`
+			}
 			sz from = toks[open + 1].start;
 			return ty_from_text(c.ast.src[from:t.start - from], c, {});
 		case TYPE_IDENT:
@@ -758,13 +764,28 @@ fn Ty* initializer_type(Context* c, syntax::Token[] toks, sz brace, int depth = 
 			}
 			if (try v = tokens_val(c, toks, prev)) if (v.kind == VALUE) return v.ty;
 			return prev >= 2 && is_name(toks[prev - 1].kind) ? declared_type(c, toks, prev - 1) : null;
+		case EQEQ:
+		case NOT_EQUAL:
+			if (try v = tokens_val(c, toks, prev)) if (v.kind == VALUE) return v.ty;
+			return null;
+		case CASE:   // `switch (x) { case `
+			sz brace = enclosing_brace(toks, at, true);
+			if (brace < 1 || toks[brace - 1].kind != RPAREN) return null;
+			sz open = matching_open(toks, brace - 1);
+			if (open < 1 || toks[open - 1].kind != SWITCH) return null;
+			if (try v = tokens_val(c, toks, brace)) if (v.kind == VALUE) return v.ty;
+			return null;
 		case RETURN:
 			if (!c.func || !c.func.type.span.len) return null;
 			return ty_of_ref(c.func.type, c.ast, c, {});
-		case LPAREN:
+		case LBRACE:
 		case COMMA:
-			if (t.kind == COMMA && enclosing_brace(toks, brace) >= 0) return null;   // a positional element
-			Call? call = call_at(c.uri, c.ast, toks[brace].start);
+			sz brace = enclosing_brace(toks, at);
+			if (brace >= 0) return element_type(c, toks, brace, at, depth + 1);
+			if (t.kind == LBRACE) return null;
+			nextcase LPAREN;
+		case LPAREN:
+			Call? call = call_at(c.uri, c.ast, toks[at].start);
 			if (catch call) return null;
 			syntax::Decl* f = call.func.decl;
 			if (call.active >= f.params.len()) return null;
@@ -772,6 +793,48 @@ fn Ty* initializer_type(Context* c, syntax::Token[] toks, sz brace, int depth = 
 		default:
 			return null;
 	}
+}
+
+<*
+ The type of the positional element at token `at` of the initializer opened at `brace`: the
+ element type of an array, or the struct field at that position. None once designators are used.
+*>
+fn Ty* element_type(Context* c, syntax::Token[] toks, sz brace, sz at, int depth) @private
+{
+	sz index;
+	int nest;
+	for (sz i = brace + 1; i < at; i++)
+	{
+		switch (toks[i].kind)
+		{
+			case LPAREN:
+			case LBRACKET:
+			case LBRACE:
+				nest++;
+			case RPAREN:
+			case RBRACKET:
+			case RBRACE:
+				nest--;
+			case COMMA:
+				if (!nest) index++;
+			case DOT:
+				if (!nest && is_designator(toks, i)) return null;
+			default:
+				break;
+		}
+	}
+	Ty* outer = expected_type(c, toks, brace, depth + 1);
+	if (!outer) return null;
+	if (outer.suffix.ends_with("]"))
+	{
+		if (try v = index_val({ .kind = VALUE, .ty = outer })) return v.ty;
+		return null;
+	}
+	if (outer.suffix.len) return null;
+	List{Member} fields = initializer_fields(outer, "");
+	if (index >= fields.len()) return null;
+	if (try v = member_val({ .kind = VALUE, .ty = outer }, fields[index].r.decl.name)) return v.ty;
+	return null;
 }
 
 <*

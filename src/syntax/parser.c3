@@ -810,14 +810,22 @@ fn bool Parser.at_macro_name(&self) @inline
 }
 
 <*
- A `{ ... }` body or `=> expr;`.
+ A `{ ... }` body or `=> expr;`. A body cut off by the end of the source or the next declaration
+ keeps the statements parsed before the cut, so the locals declared there stay known.
 *>
 fn bool Parser.body(&self, Decl* d)
 {
 	Stmt*? body;
 	switch (self.kind())
 	{
-		case LBRACE: body = self.compound();
+		case LBRACE:
+			sz open = self.i;
+			Stmt* s = self.new_stmt(COMPOUND, self.here().start);
+			self.advance();
+			bool closed = self.stmts(&s.stmts, { RBRACE }, open, "This bracket is never closed.");
+			if (closed) self.advance();
+			d.body = self.close_stmt(s);
+			return closed;
 		case IMPLIES: body = self.short_body(false);
 		default: return self.error("Expected the start of a body: '{' or '=>'.");
 	}

@@ -296,7 +296,7 @@ fn void initializer_fields() @test
 		test::eq(kind(r, "gap"), 5);
 		test::eq(item(r, "total"), null);
 		test::eq(items(complete(string::tformat(head, "Style s = { .flex = ROW, .g|"))).get_len(), 1);
-		test::eq(kind(complete(string::tformat(head, "Style s;\n\ts = { .| };")), "pad"), 5);
+		test::eq(kind(complete(string::tformat(head, "Style s;\n\ts = { .|")), "pad"), 5);
 		test::eq(kind(complete(string::tformat(head, "var s = Style { .|")), "flex"), 5);
 		test::eq(kind(complete(string::tformat(head, "return { .|")), "gap"), 5);
 		test::eq(kind(complete(string::tformat(head, "cx.@button({ .|")), "flex"), 5);

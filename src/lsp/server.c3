@@ -407,7 +407,7 @@ fn Object* Server.initialize(&self, Object* params)
 	};
 	Object* info = result.set("serverInfo", object::new_obj(tmem));
 	info.set("name", "ccu-lsp");
-	info.set("version", "0.3.1");
+	info.set("version", "0.3.2");
 	return result;
 }
 

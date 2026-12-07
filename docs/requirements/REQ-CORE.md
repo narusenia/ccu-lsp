@@ -127,7 +127,8 @@ Supported:
 - Generic instantiation (`List{int}`): substitute parameters into member and return types
 - Automatic pointer dereference, the value type of optionals (`Foo?`), `typedef` and `alias`
 - Interface methods for `any` and interface-typed values
-- Initializers: the type a `{` expects, from a cast (`(Foo){`), a compound literal (`Foo {`), a declaration or assignment, `return`, a call argument or an enclosing designator (`.field = {`); it gives the fields after a designator `.` and the enum values after `.field =`
+- Initializers: the type a `{` expects, from a cast (`(Foo){`), a compound literal (`Foo {`), a declaration or assignment, `return`, a call argument or an enclosing designator (`.field = {`), or a positional element of another initializer; it gives the fields after a designator `.`
+- Expected types: an enum type expected after `=`, `==`, `!=`, `return`, `case`, in an argument or in an initializer puts its values first
 
 Not supported:
 
@@ -137,7 +138,7 @@ Not supported:
 
 ### Acceptance criteria
 
-- [x] Each supported case above has a test that completes the expected members (`inferred_members` and `initializer_fields` in `test/unit/features/completion_test.c3`)
+- [x] Each supported case above has a test that completes the expected members (`inferred_members`, `initializer_fields` and `expected_types` in `test/unit/features/completion_test.c3`)
 
 ### Dependencies
 

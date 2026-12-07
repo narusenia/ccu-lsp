@@ -9,7 +9,7 @@ Gaps accepted for v0.3. Each entry names where it would be fixed.
   - An unclosed `(` ends the statement at the next `;` (outside `for` headers), so `foo(;` does not swallow the statements after it
   - An extra `;` after a call with a trailing body (`@pool() { ... };`) is accepted (c3c reports an error)
   - Not checked: single-statement bodies spanning lines, fallthrough cases separated by blank lines, duplicate designators in initializers
-- A function body cut off by an unclosed `{` keeps the statements before the cut; a nested block cut off the same way is dropped with the statement holding it
+- A block cut off by an unclosed `{` keeps the statements before the cut, at every level; a statement that still needs tokens after its block (`do { } while`) is dropped
 - `Foo{int}{1}` is read as two generic argument lists, as in c3c; a typed compound literal needs `(Foo{int}){1}`
 
 ## Index and name resolution (REQ-PROJ-001, REQ-FEAT-001)
@@ -39,8 +39,8 @@ Gaps accepted for v0.3. Each entry names where it would be fixed.
   - `Type::` type properties
   - `@param` names inside doc contracts
 - Declarations of `module m @private;` sections are still offered
-- Inside initializers, the expected type is not found for positional elements (`{ 1, { .` ), generic compound literals (`Foo{int}{ .`) or arguments of calls whose callee is not inferred
-- Enum values are offered first only after a designator (`.field = `), not for enum-typed arguments, assignments or comparisons
+- Inside initializers, the expected type is not found for positional elements after a designator, or for arguments of calls whose callee is not inferred; a generic compound literal is written `(Foo{int}){ ... }`, as c3c requires
+- Enum values are offered first after `=`, `==`, `!=`, `return`, `case` and in arguments and initializers whose expected type is an enum; not after other operators (`<`, `&&`)
 - Locals inside lambdas and nested expressions are missed, as in name resolution
 - Items have no `sortText`; the editor orders them. At most 500 items are returned (`isIncomplete` is then true)
 
